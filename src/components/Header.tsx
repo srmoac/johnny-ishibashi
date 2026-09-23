@@ -173,7 +173,7 @@ export default function Header() {
 
                     {/* Botão de Contato (Visível apenas no Desktop) */}
                     <a
-                        href="https://wa.me/5513996988700"
+                        href="https://wa.me/5511994313912"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="hidden xl:inline-flex group relative items-center gap-2 bg-[#004B23] text-white px-5 py-2.5 text-xs font-bold uppercase tracking-[0.15em] overflow-hidden transition-all duration-300 shadow-sm hover:shadow-md whitespace-nowrap shrink-0"
@@ -260,7 +260,7 @@ export default function Header() {
 
                 <div className="pb-12 mt-auto">
                     <a
-                        href="https://wa.me/5513996988700"
+                        href="https://wa.me/5511994313912"
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center justify-center gap-3 bg-[#004B23] text-white w-full py-4 text-sm font-bold uppercase tracking-[0.2em] shadow-md"
