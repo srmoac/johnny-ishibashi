@@ -29,9 +29,9 @@ export default function HomePage() {
               {t.home.subtitle}
             </p>
             
-            <div className="flex flex-col items-center gap-2.5">
-              {t.home.roles.map((role, idx) => (
-                <span key={idx} className="text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-[#004B23]">
+            <div className="flex w-full max-w-4xl flex-col items-center gap-2.5 px-2">
+              {t.home.roles.map((role) => (
+                <span key={role} className="max-w-full text-center text-xs sm:text-sm font-bold uppercase tracking-[0.2em] text-[#004B23] leading-relaxed [overflow-wrap:anywhere]">
                   {role}
                 </span>
               ))}

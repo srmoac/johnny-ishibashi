@@ -10,6 +10,7 @@ export interface InventoryCategory {
   id: string;
   title: Record<Language, string>;
   items: InventoryItem[];
+  specialties?: Record<Language, string[]>;
 }
 
 export const inventoryData: InventoryCategory[] = [
@@ -64,7 +65,15 @@ export const inventoryData: InventoryCategory[] = [
       { year: "2007-2023", title: { PT: "Departamento de Imigração de Tóquio - Intérprete", EN: "Tokyo Regional Immigration Bureau - Interpreter", JP: "東京出入国在留管理局" } },
       { year: "2008-2018", title: { PT: "Ministério dos Negócios Estrangeiros do Japão (ODA 案件多数)", EN: "Ministry of Foreign Affairs of Japan (Multiple ODA Projects)", JP: "日本国外務省（ODA 案件多数）" } },
       { year: "2008-2019", title: { PT: "JICA - Agência de Cooperação Internacional do Japão", EN: "JICA - Japan International Cooperation Agency", JP: "JICA - 国際協力機構" } },
-      { year: "2019", title: { PT: "Agência da Casa Imperial do Japão, Gabinete do Japão e Governo Metropolitano de Tóquio - Organização de logística e segurança da família real da Arábia Saudita na cerimônia de entronização do Imperador Naruhito", EN: "Imperial Household Agency, Cabinet of Japan, and Tokyo Metropolitan Government - Logistics and security organization for the Saudi Royal Family during Emperor Naruhito's enthronement ceremony", JP: "東京都、内閣、宮内庁 - 徳仁天皇即位の礼における\nサウジアラビア王室のロジスティクスおよび警備編成" } }
+      { year: "2019", title: { PT: "Agência da Casa Imperial do Japão, Gabinete do Japão e Governo Metropolitano de Tóquio - Organização de logística e segurança da família real da Arábia Saudita na cerimônia de entronização do Imperador Naruhito", EN: "Imperial Household Agency, Cabinet of Japan, and Tokyo Metropolitan Government - Logistics and security organization for the Saudi Royal Family during Emperor Naruhito's enthronement ceremony", JP: "東京都、内閣、宮内庁 - 徳仁天皇即位の礼における\nサウジアラビア王室のロジスティクスおよび警備編成" } },
+      {
+        year: { PT: "2026", EN: "2026", JP: "2026年" },
+        title: {
+          PT: "Governo do Estado de São Paulo / Província de Mie, Japão – Intérprete e Facilitador Diplomático (out/2026)",
+          EN: "São Paulo State Government / Mie Prefecture, Japan – Interpreter and Diplomatic Facilitator (Oct/2026)",
+          JP: "サンパウロ州政府／三重県（日本）– 通訳・外交ファシリテーター（2026年10月）"
+        }
+      }
     ]
   },
   {
@@ -91,7 +100,64 @@ export const inventoryData: InventoryCategory[] = [
       { year: "2000", title: { PT: "Tokyo Game Show", EN: "Tokyo Game Show", JP: "東京ゲームショウ" } },
       { year: "2001", title: { PT: "JATACOM", EN: "JATACOM", JP: "JATACOM" } },
       { year: "2008", title: { PT: "Foodex Pavilhão Brasil", EN: "Foodex Brazil Pavilion", JP: "Foodexブラジルパビリオン" } },
-      { year: "2025", title: { PT: "JICA - Expo Japan 2025", EN: "JICA - Expo Japan 2025", JP: "JICA - Expo Japan 2025" } }
+      { year: "2025", title: { PT: "JICA - Expo Japan 2025", EN: "JICA - Expo Japan 2025", JP: "JICA - Expo Japan 2025" } },
+      {
+        year: { PT: "2026", EN: "2026", JP: "2026年" },
+        title: {
+          PT: "Kumano Kodo – Japan House São Paulo – Intérprete Oficial e Mestre de Cerimônias (Out/2026)",
+          EN: "Kumano Kodo – Japan House São Paulo – Official Interpreter and Master of Ceremonies (Oct/2026)",
+          JP: "熊野古道 – Japan House São Paulo – 公式通訳・司会（2026年10月）"
+        }
+      },
+      {
+        year: { PT: "2026", EN: "2026", JP: "2026年" },
+        title: {
+          PT: "Kyoto Institute of Philosophy – Japan House São Paulo – Intérprete simultâneo (japonês)",
+          EN: "Kyoto Institute of Philosophy – Japan House São Paulo – Simultaneous Interpreter (Japanese)",
+          JP: "京都哲学研究所（KIP）– Japan House São Paulo – 日本語同時通訳"
+        }
+      }
     ]
+  },
+  {
+    id: "servicos-linguisticos",
+    title: {
+      PT: "Serviços Linguísticos e Processamento de Conteúdo",
+      EN: "Linguistic Services & Content Processing",
+      JP: "言語サービス・コンテンツ処理"
+    },
+    items: [],
+    specialties: {
+      PT: [
+        "Tradução e revisão linguística",
+        "Transcrição de áudio e vídeo",
+        "Revisão e edição de textos",
+        "Preparação de legendas",
+        "Controle de qualidade linguística",
+        "Avaliação linguística, contextual e interlinguística",
+        "Consistência linguística e controle de qualidade entre idiomas",
+        "Avaliação linguística de conteúdo gerado por inteligência artificial"
+      ],
+      EN: [
+        "Translation and Linguistic Review",
+        "Audio and Video Transcription",
+        "Proofreading and Editing",
+        "Subtitle Preparation",
+        "Linguistic Quality Assurance",
+        "Linguistic, Contextual and Cross-Language Evaluation",
+        "Cross-Language Consistency and Quality Control",
+        "Linguistic Evaluation of AI-Generated Content"
+      ],
+      JP: [
+        "翻訳・言語校正",
+        "音声・映像の文字起こし",
+        "文章の校閲・編集",
+        "字幕制作",
+        "言語品質管理",
+        "言語・文脈・多言語間の評価",
+        "多言語間の一貫性確保と品質管理",
+        "AI生成コンテンツの言語評価"
+      ]
+    }
   }
 ];

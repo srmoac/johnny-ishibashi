@@ -16,7 +16,7 @@ interface Dictionary {
     rakutenP2_strong: string; rakutenP2_2: string; rakutenPhotoHolder: string; 
     rakutenQuote: string; 
   };
-  inventoryPage: { title: string; description: string; viewLink: string; };
+  inventoryPage: { title: string; description: string; viewLink: string; areasOfExpertise: string; };
   galleryPage: { 
     title: string; description: string; photoAlt: string; captionPlaceholder: string; 
     tabPhotos: string; tabCertificates: string; tabLinks: string; 
@@ -37,7 +37,7 @@ const translations: Record<Language, Dictionary> = {
     home: {
       title1: 'A voz por trás de', title2: 'grandes momentos internacionais.',
       subtitle: 'Fluente em quatro idiomas, Johnny Ishibashi atua como mentor e facilitador de conexões entre personalidades globais, empresas, governos e projetos culturais.\nPrecisão técnica, sensibilidade cultural e experiência ao lado de grandes nomes internacionais.',
-      roles: ['Intérprete Internacional', 'Comunicador Institucional', 'Facilitador Diplomático', 'Professor de Idiomas', 'Mentor', 'Consultor Cultural'],
+      roles: ['Intérprete Internacional', 'Comunicador Institucional', 'Comunicação Multilíngue e Interpretação', 'Tradução, Revisão Linguística e Avaliação de Qualidade de Conteúdo', 'Facilitador Diplomático', 'Professor de Idiomas', 'Mentor', 'Consultor Cultural'],
       ctaInventory: 'Explorar Inventário', ctaGallery: 'Ver Galeria', trust: 'Excelência validada ao lado de',
       institutions: 'MOFA • JICA • JETRO • Agência de Serviços de Imigração de Tóquio • Segunda Ordem dos Advogados de Tóquio',
       rakutenTag: 'A Arte da Interpretação', rakutenTitle: 'Respeitando o protagonismo.',
@@ -50,6 +50,7 @@ const translations: Record<Language, Dictionary> = {
       title: 'Inventário Profissional',
       description: 'Um registro histórico de mais de 30 anos de atuação como ponte cultural nas mais prestigiadas instituições governamentais, artísticas e esportivas do mundo.',
       viewLink: 'Ver Link',
+      areasOfExpertise: 'Áreas de especialização:',
     },
     galleryPage: {
       title: 'Galeria de Mídia',
@@ -77,7 +78,7 @@ const translations: Record<Language, Dictionary> = {
     home: {
       title1: 'The voice behind', title2: 'major international moments.',
       subtitle: 'Fluent in four languages, Johnny Ishibashi acts as a mentor and facilitator of connections between global personalities, corporations, governments, and cultural projects.\nTechnical precision, cultural sensitivity, and experience alongside major international names.',
-      roles: ['International Interpreter', 'Institutional Communicator', 'Diplomatic Facilitator', 'Language Professor', 'Mentor', 'Cultural Consultant'],
+      roles: ['International Interpreter', 'Institutional Communicator', 'Multilingual Communication & Interpretation', 'Translation, Linguistic Review & Content Quality Assessment', 'Diplomatic Facilitator', 'Language Teacher', 'Mentor', 'Cultural Consultant'],
       ctaInventory: 'Explore Inventory', ctaGallery: 'View Gallery', trust: 'Excellence validated alongside',
       institutions: 'MOFA • JICA • JETRO • Tokyo Immigration Bureau • Daini Tokyo Bar Association',
       rakutenTag: 'The Art of Interpretation', rakutenTitle: 'Respecting the spotlight.',
@@ -90,6 +91,7 @@ const translations: Record<Language, Dictionary> = {
       title: 'Professional Inventory',
       description: 'A historical record of over 30 years of excellence serving as a cultural bridge across the world\'s most prestigious governmental, artistic, and sporting institutions.',
       viewLink: 'View Link',
+      areasOfExpertise: 'Areas of Expertise:',
     },
     galleryPage: {
       title: 'Media Gallery',
@@ -117,7 +119,7 @@ const translations: Record<Language, Dictionary> = {
     home: {
       title1: '国際舞台や異文化圏で', title2: 'あなたを支える声',
       subtitle: '4か国語（日本語、ポルトガル語、スペイン語、英語）に堪能な\n石橋ジョニーは、政府、企業、文化と各方面で、\n著名人を含む多くの方々の通訳者として活躍。\n30年以上に及ぶ仕事とキャリアによる知識と経験に基づき、\n議論の質を高め、目的達成のための結論を導く通訳。',
-      roles: ['国際通訳者', '組織広報', '外交ファシリテーター', '語学講師', 'メンター', '文化コンサルタント'],
+      roles: ['国際通訳者', '企業・団体向けコミュニケーション担当', '多言語コミュニケーション・通訳', '翻訳・言語校正・コンテンツ品質評価', '外交・国際交流ファシリテーター', '語学講師', 'メンター', '異文化コンサルタント'],
       ctaInventory: '経歴を見る', ctaGallery: 'ギャラリーを見る', trust: '共に検証された卓越性',
       institutions: '外務省 • JICA • JETRO • 東京入国管理局 • 東京第二弁護士会',
       rakutenTag: '依頼者に寄り添う',
@@ -135,6 +137,7 @@ const translations: Record<Language, Dictionary> = {
       title: '経歴・実績',
       description: '政府、芸能、スポーツ関係において\n文化の架け橋として３０年以上にわたり卓越した実績',
       viewLink: 'リンクを見る',
+      areasOfExpertise: '専門分野：',
     },
     galleryPage: {
       title: 'ギャラリー＆リンク',
