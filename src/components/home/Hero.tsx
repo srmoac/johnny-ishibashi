@@ -30,8 +30,9 @@ export default function Hero() {
     if (!box || !bar) return;
     let idx = 0;
     let timer = 0;
+    let current: HTMLElement | null = null;
     const show = (i: number) => {
-      const old = box.querySelector<HTMLElement>('span[data-st=cur]');
+      const old = current;
       const s = document.createElement('span');
       s.dataset.st = 'wait';
       [...roles[i]].forEach((c, k) => {
@@ -42,10 +43,14 @@ export default function Hero() {
         s.appendChild(ch);
       });
       box.appendChild(s);
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        s.dataset.st = 'cur';
-        if (old) { old.dataset.st = 'out'; window.setTimeout(() => old.remove(), 1200); }
-      }));
+      current = s;
+      // Só pode existir o título que sai e o que entra: qualquer outro é removido na hora.
+      [...box.children].forEach((c) => { if (c !== s && c !== old) c.remove(); });
+      if (old) {
+        old.dataset.st = 'out';
+        window.setTimeout(() => old.remove(), 1000);
+      }
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (current === s) s.dataset.st = 'cur'; }));
       [...bar.children].forEach((d, k) => { (d as HTMLElement).dataset.st = k < i ? 'done' : ''; });
       const active = bar.children[i] as HTMLElement;
       void active.offsetWidth;
@@ -56,12 +61,21 @@ export default function Hero() {
       window.clearInterval(timer);
       idx = i;
       show(idx);
-      if (!motion.reduced) timer = window.setInterval(() => { idx = (idx + 1) % roles.length; show(idx); }, ROLE_MS);
+      if (!motion.reduced && !document.hidden) timer = window.setInterval(() => { idx = (idx + 1) % roles.length; show(idx); }, ROLE_MS);
     };
+    // Aba em segundo plano: pausa o rotador; ao voltar, segue do título seguinte.
+    const onVisibility = () => {
+      if (document.hidden) window.clearInterval(timer);
+      else start((idx + 1) % roles.length);
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     goTo.current = start;
     box.innerHTML = '';
     start(0);
-    return () => window.clearInterval(timer);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, [roles]);
 
   // Legenda ao vivo: a frase do Johnny digitada em PT, EN e JP.
