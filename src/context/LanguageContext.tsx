@@ -1,6 +1,7 @@
 'use client';
 
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { uiStrings, UIStrings } from '@/data/ui';
 
 export type Language = 'PT' | 'EN' | 'JP';
 
@@ -24,7 +25,7 @@ interface Dictionary {
   testimonialsPage: { title: string; description: string; };
 }
 
-const translations: Record<Language, Dictionary> = {
+export const translations: Record<Language, Dictionary> = {
   PT: {
     header: { home: 'Início', inventory: 'Inventário', gallery: 'Galeria & Links', testimonials: 'Depoimentos', contact: 'Falar com Johnny' },
     footer: {
@@ -158,15 +159,38 @@ const translations: Record<Language, Dictionary> = {
 interface LanguageContextProps {
   language: Language;
   setLanguage: (lang: Language) => void;
-  t: Dictionary;
+  t: Dictionary & { ui: UIStrings };
 }
 
 const LanguageContext = createContext<LanguageContextProps | undefined>(undefined);
 
+const STORAGE_KEY = 'ji-lang';
+const HTML_LANG: Record<Language, string> = { PT: 'pt-BR', EN: 'en', JP: 'ja' };
+const isLanguage = (v: unknown): v is Language => v === 'PT' || v === 'EN' || v === 'JP';
+
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>('PT');
+  const [language, setLanguageState] = useState<Language>('PT');
+
+  // Recupera o idioma escolhido na visita anterior (só no navegador).
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (isLanguage(saved)) setLanguageState(saved);
+    } catch { /* navegação privada: segue em PT */ }
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = HTML_LANG[language];
+  }, [language]);
+
+  const setLanguage = (lang: Language) => {
+    setLanguageState(lang);
+    try { localStorage.setItem(STORAGE_KEY, lang); } catch { /* ignora */ }
+  };
+
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t: translations[language] }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t: { ...translations[language], ui: uiStrings[language] } }}>
       {children}
     </LanguageContext.Provider>
   );

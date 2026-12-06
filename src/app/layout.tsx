@@ -1,48 +1,62 @@
 import type { Metadata } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import React from "react";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import Preloader from "@/components/motion/Preloader";
+import Cursor from "@/components/motion/Cursor";
+import MotionProvider from "@/components/motion/MotionProvider";
 import { LanguageProvider } from "@/context/LanguageContext";
-import { Analytics } from "@vercel/analytics/next"
+import { Analytics } from "@vercel/analytics/next";
 
-const inter = Inter({
-    subsets: ["latin"],
-    variable: "--font-sans",
-    display: "swap",
+// Fontes hospedadas no próprio site (sem depender do Google na hora do build).
+const inter = localFont({
+  src: [
+    { path: "../fonts/inter-latin-400-normal.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/inter-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "../fonts/inter-latin-600-normal.woff2", weight: "600", style: "normal" },
+    { path: "../fonts/inter-latin-700-normal.woff2", weight: "700", style: "normal" },
+  ],
+  variable: "--font-sans-local",
+  display: "swap",
 });
 
-const playfair = Playfair_Display({
-    subsets: ["latin"],
-    variable: "--font-serif",
-    display: "swap",
+const playfair = localFont({
+  src: [
+    { path: "../fonts/playfair-display-latin-500-normal.woff2", weight: "500", style: "normal" },
+    { path: "../fonts/playfair-display-latin-700-normal.woff2", weight: "700", style: "normal" },
+    { path: "../fonts/playfair-display-latin-800-normal.woff2", weight: "800", style: "normal" },
+    { path: "../fonts/playfair-display-latin-500-italic.woff2", weight: "500", style: "italic" },
+    { path: "../fonts/playfair-display-latin-700-italic.woff2", weight: "700", style: "italic" },
+  ],
+  variable: "--font-serif-local",
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-    title: "Johnny Ishibashi | Intérprete Internacional",
-    description: "Três décadas de excelência em interpretação simultânea e consecutiva, conectando culturas nos maiores palcos do mundo.",
+  title: "Johnny Ishibashi | Intérprete Internacional",
+  description: "Três décadas de excelência em interpretação simultânea e consecutiva, conectando culturas nos maiores palcos do mundo.",
 };
 
-export default function RootLayout({
-                                       children,
-                                   }: Readonly<{
-    children: React.ReactNode;
-}>) {
-    return (
-        <html lang="pt-BR" className={`${inter.variable} ${playfair.variable} scroll-smooth`}>
-        <body className="antialiased min-h-screen flex flex-col relative bg-[#F8F9FA] text-[#111111]">
-
-        {/* Envolvemos toda a aplicação com o Provider de Idiomas */}
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="pt-BR" className={`${inter.variable} ${playfair.variable}`}>
+      <body className="ji">
+        <noscript>
+          <style>{`.pre{display:none}.mask .w>span,[data-r],.tl-it,.spec li,.gi,.lk{opacity:1!important;transform:none!important}.strips{display:none}`}</style>
+        </noscript>
         <LanguageProvider>
+          <MotionProvider>
+            <Preloader />
+            <Cursor />
             <Header />
-            <main className="flex-grow flex flex-col pt-24">
-                {children}
-            </main>
+            <main>{children}</main>
             <Footer />
+          </MotionProvider>
         </LanguageProvider>
-<Analytics />
-        </body>
-        </html>
-    );
+        <Analytics />
+      </body>
+    </html>
+  );
 }

@@ -1,113 +1,105 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '@/context/LanguageContext';
 import { inventoryData } from '@/data/inventory';
+import PageHero from '@/components/PageHero';
+import { External } from '@/components/Flags';
+import { motion, onFrame, clamp } from '@/lib/motion';
 
 export default function InventarioPage() {
   const { t, language } = useLanguage();
-  
   const [activeCategory, setActiveCategory] = useState(inventoryData[0].id);
-  const activeData = inventoryData.find(cat => cat.id === activeCategory);
+  const activeData = inventoryData.find((cat) => cat.id === activeCategory);
+  const panel = useRef<HTMLDivElement>(null);
+  const line = useRef<HTMLOListElement>(null);
+  const countOf = (id: string) => {
+    const c = inventoryData.find((x) => x.id === id);
+    return c?.specialties ? c.specialties[language].length : c?.items.length ?? 0;
+  };
+
+  // A linha verde da trajetória cresce conforme a rolagem.
+  useEffect(() => onFrame(({ h }) => {
+    const l = line.current;
+    if (!l) return;
+    if (motion.reduced) { l.style.setProperty('--tp', '1'); return; }
+    const r = l.getBoundingClientRect();
+    l.style.setProperty('--tp', clamp((h * 0.6 - r.top) / r.height).toFixed(3));
+  }), []);
+
+  const choose = (id: string) => {
+    setActiveCategory(id);
+    const top = panel.current?.getBoundingClientRect().top ?? 0;
+    if (top < 0) {
+      if (motion.lenis && panel.current) motion.lenis.scrollTo(panel.current, { offset: -120, duration: 1.1 });
+      else panel.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  };
+
+  const catButton = (id: string, i: number, title: string, compact = false) => (
+    <button key={id} type="button" className={compact ? undefined : 'inv-cat'} aria-pressed={activeCategory === id}
+      aria-controls="inventory-category-content" onClick={() => choose(id)}>
+      {compact ? title : (<>
+        <small>{String(i + 1).padStart(2, '0')}</small><span>{title}</span><em>{countOf(id)}</em>
+      </>)}
+    </button>
+  );
 
   return (
-    <div className="flex flex-col items-center w-full bg-[#F8F9FA] min-h-screen pb-20 sm:pb-32 relative">
-      
-      <section className="w-full max-w-7xl mx-auto px-4 sm:px-6 pt-12 sm:pt-16 pb-12 sm:pb-16 text-center">
-        <h1 className="font-serif text-3xl sm:text-4xl md:text-6xl font-bold text-[#111111] tracking-tight">
-          {t.inventoryPage.title}
-        </h1>
-        <div className="w-12 sm:w-16 h-1 bg-[#004B23] mx-auto mt-4 sm:mt-6 mb-4 sm:mb-6"></div>
-        <p className="mt-4 sm:mt-6 text-base sm:text-lg text-gray-600 font-sans max-w-2xl mx-auto leading-relaxed whitespace-pre-line">
-          {t.inventoryPage.description}
-        </p>
-      </section>
+    <>
+      <PageHero tag={t.header.inventory} title={t.inventoryPage.title} description={t.inventoryPage.description} index="30+" />
+      <div className="inv">
+        <aside className="inv-side">
+          <span className="tag">{t.ui.categories}</span>
+          <div className="inv-cats">{inventoryData.map((c, i) => catButton(c.id, i, c.title[language]))}</div>
+          <p style={{ color: 'var(--mut)', fontSize: 14, marginTop: 18 }}>{t.ui.inventoryHint}</p>
+        </aside>
 
-      <section className="w-full max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="flex flex-col lg:flex-row gap-12 lg:gap-20">
-          
-          <div className="lg:w-1/3 flex flex-col gap-2">
-            {inventoryData.map((category) => (
-              <button
-                key={category.id}
-                type="button"
-                aria-pressed={activeCategory === category.id}
-                aria-controls="inventory-category-content"
-                onClick={() => setActiveCategory(category.id)}
-                className={`text-left px-4 py-3 sm:py-4 font-sans text-sm sm:text-base font-bold transition-all duration-300 border-l-4 ${
-                  activeCategory === category.id 
-                    ? 'border-[#004B23] text-[#004B23] bg-white shadow-sm' 
-                    : 'border-transparent text-gray-500 hover:text-[#111111] hover:bg-white/50'
-                }`}
-              >
-                {category.title[language]}
-              </button>
-            ))}
-          </div>
-
-          <div id="inventory-category-content" className="min-w-0 lg:w-2/3 bg-white p-6 sm:p-10 shadow-sm border border-gray-100 min-h-[500px]">
-            {activeData && (
-              <div className="flex flex-col">
-                <h2 className="font-serif text-2xl sm:text-3xl font-bold text-[#111111] mb-10 border-b border-gray-200 pb-4">
-                  {activeData.title[language]}
-                </h2>
-
-                {activeData.specialties ? (
-                  <section aria-labelledby="specialties-heading">
-                    <h3 id="specialties-heading" className="font-sans text-base sm:text-lg font-bold text-[#004B23] mb-6">
-                      {t.inventoryPage.areasOfExpertise}
-                    </h3>
-                    <ol className="list-decimal space-y-4 pl-6 font-sans text-sm sm:text-base text-gray-700 leading-relaxed marker:font-bold marker:text-[#004B23]">
-                      {activeData.specialties[language].map((specialty) => (
-                        <li key={specialty} className="pl-2">{specialty}</li>
-                      ))}
-                    </ol>
-                  </section>
-                ) : (
-                  <div className="flex flex-col gap-8 relative">
-                    <div className="absolute top-2 bottom-2 left-[5px] sm:left-[7px] w-[2px] bg-gray-200"></div>
-
-                    {activeData.items.map((item, idx) => (
-                      <div key={idx} className="relative flex items-start gap-6 sm:gap-8 group">
-
-                        <div className="relative z-10 w-3 h-3 sm:w-4 sm:h-4 mt-1.5 bg-white border-2 border-[#004B23] rounded-sm group-hover:bg-[#004B23] transition-colors duration-300"></div>
-
-                        <div className="flex flex-col gap-1 sm:gap-2 pb-6 w-full">
-                          <span className="font-sans text-xs sm:text-sm font-bold tracking-widest text-[#004B23] uppercase">
-                            {typeof item.year === 'string' ? item.year : item.year[language]}
-                          </span>
-
-                          <p className="font-sans text-sm sm:text-base text-gray-700 leading-relaxed whitespace-pre-line">
-                            {item.title[language]}
-                          </p>
-
-                          {item.url && (
-                            <a
-                              href={item.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-2 mt-2 text-xs sm:text-sm font-bold text-gray-500 hover:text-[#004B23] transition-colors"
-                            >
-                              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
-                                <polyline points="15 3 21 3 21 9"></polyline>
-                                <line x1="10" y1="14" x2="21" y2="3"></line>
-                              </svg>
-                              {t.inventoryPage.viewLink}
-                            </a>
-                          )}
-                        </div>
-
-                      </div>
+        <div className="inv-panel" id="inventory-category-content" ref={panel}>
+          <div className="inv-chips">{inventoryData.map((c, i) => catButton(c.id, i, c.title[language], true))}</div>
+          {activeData && (
+            <div key={`${activeData.id}-${language}`}>
+              <div className="inv-ph">
+                <h2 className="mask" data-reveal>
+                  <span aria-hidden="true">
+                    {(language === 'JP' ? [activeData.title[language]] : activeData.title[language].split(' ')).map((w, i, a) => (
+                      <React.Fragment key={i}><span className="w"><span style={{ transitionDelay: `${i * 60}ms` }}>{w}</span></span>{language !== 'JP' && i < a.length - 1 ? ' ' : ''}</React.Fragment>
                     ))}
-                  </div>
-                )}
+                  </span>
+                  <span className="sr-only">{activeData.title[language]}</span>
+                </h2>
+                <strong>{countOf(activeData.id)}<small>{t.ui.entries}</small></strong>
               </div>
-            )}
-          </div>
 
+              {activeData.specialties ? (
+                <section aria-labelledby="specialties-heading">
+                  <h3 id="specialties-heading" className="tag" style={{ marginTop: 28 }}>{t.inventoryPage.areasOfExpertise}</h3>
+                  <ol className="spec">
+                    {activeData.specialties[language].map((s, i) => (
+                      <li key={s} style={{ transitionDelay: `${(i % 2) * 0.08}s` }}><b>{String(i + 1).padStart(2, '0')}</b><span>{s}</span></li>
+                    ))}
+                  </ol>
+                </section>
+              ) : (
+                <ol className="tl" ref={line}>
+                  {activeData.items.map((item, idx) => (
+                    <li className="tl-it" key={idx}>
+                      <i aria-hidden="true" />
+                      <div className="tl-y">{typeof item.year === 'string' ? item.year : item.year[language]}</div>
+                      <div className="tl-t">
+                        <p style={{ margin: 0 }}>{item.title[language]}</p>
+                        {item.url && (
+                          <a className="tl-link" href={item.url} target="_blank" rel="noopener noreferrer">{t.inventoryPage.viewLink}<External size={14} /></a>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          )}
         </div>
-      </section>
-    </div>
+      </div>
+    </>
   );
 }
