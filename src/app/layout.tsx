@@ -48,7 +48,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="pt-BR" className={`${inter.variable} ${playfair.variable}`} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `if(matchMedia('(prefers-reduced-motion: reduce)').matches||/[?&]calmo=1/.test(location.search))document.documentElement.setAttribute('data-calmo','');var m=/[?&]lento=(\\d+)/.exec(location.search);if(m){var v=new WeakSet,q=function(){document.getAnimations().forEach(function(a){if(!v.has(a)){v.add(a);a.playbackRate=1/m[1]}});requestAnimationFrame(q)};q()}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `if(matchMedia('(prefers-reduced-motion: reduce)').matches||/[?&]calmo=1/.test(location.search))document.documentElement.setAttribute('data-calmo','');var m=/[?&]lento=(\\d+)/.exec(location.search);if(m){window.__lento=+m[1];var v=new WeakSet,q=function(){document.getAnimations().forEach(function(a){if(!v.has(a)){v.add(a);a.playbackRate=1/m[1]}});requestAnimationFrame(q)};q()}` }} />
       </head>
       <body className="ji">
         <noscript>

@@ -1,7 +1,7 @@
 'use client';
 
 // Peças da identidade: a ponte de pedra (石橋, Ishibashi), os desenhos em blocos, os ícones e o selo.
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ICONES, NomeIcone } from '@/marca/icones';
 
 /* ---------- ícones ---------- */
@@ -21,6 +21,10 @@ const BLOCOS = {
   outro: ['1111111', '1.....1', '1.2.2.1', '1.....1', '1111111', '.11....', '.1.....'],
   aula: ['11...11', '1.1.1.1', '1..1..1', '1.212.1', '1..1..1', '11.1.11', '..111..'],
   cliente: ['..111..', '..111..', '..111..', '.......', '.11111.', '1111111', '11222.1'],
+  // O trabalho do Johnny inteiro: a ponte de pedra sobre o rio.
+  ponte: ['.......', '1112111', '1111111', '11...11', '1.....1', '.......', '22.2.22'],
+  aviso: ['...1...', '..111..', '.11111.', '.11111.', '.11111.', '1111111', '..222..'],
+  site: ['1111111', '1.1.111', '1111111', '1.....1', '1.222.1', '1.....1', '1111111'],
   data: ['.1...1.', '1111111', '1.....1', '1.22..1', '1.22..1', '1.....1', '1111111'],
 } as const;
 export type NomeBloco = keyof typeof BLOCOS;
@@ -56,11 +60,10 @@ export function Ponte({ feitas, atual, escuro, rotulo }: { feitas: number; atual
         return (
           <g key={lugar}>
             <path className="molde" d={p.d} data-e={e} />
-            <path className="pedra" d={p.d} data-e={e} style={{ '--dx': `${p.dx.toFixed(0)}px`, '--dy': `${p.dy.toFixed(0)}px`, '--i': ordem } as React.CSSProperties} />
+            <path className="pedra" d={p.d} data-e={e} data-nova={ordem === feitas - 1 ? '' : undefined} style={{ '--l': lugar, '--dx': `${p.dx.toFixed(0)}px`, '--dy': `${p.dy.toFixed(0)}px`, '--i': ordem } as React.CSSProperties} />
           </g>
         );
       })}
-      <rect className="viajante" x="-7" y="-7" width="14" height="14" />
     </svg>
   );
 }
@@ -77,8 +80,25 @@ export const Sigla = ({ s = 40 }: { s?: number }) => <i className="m-sigla" styl
 /* ---------- número que troca ---------- */
 // Só os algarismos que mudaram deslizam.
 export function Numero({ v, className }: { v: string; className?: string }) {
-  return <span className={`m-num${className ? ' ' + className : ''}`}><span className="d-sr">{v}</span><span aria-hidden="true">{[...v].map((c, i) => <span key={`${v.length - i}-${c}`}>{c === ' ' ? '\u00a0' : c}</span>)}</span></span>;
+  return <span className={`m-num${className ? ' ' + className : ''}`}><span className="d-sr">{v}</span><span aria-hidden="true">{[...v].map((c, i) => <span key={`${v.length - i}-${c}`} style={{ '--k': i } as React.CSSProperties}>{c === ' ' ? '\u00a0' : c}</span>)}</span></span>;
 }
+
+/* ---------- troca de estado ---------- */
+// O que estava na tela sai antes de o novo entrar; no meio, com a tela vazia, aoTrocar arruma a rolagem.
+export function Troca({ k, className, children, aoTrocar }: { k: string; className?: string; children: React.ReactNode; aoTrocar?: () => void }) {
+  const [v, setV] = useState(k);
+  const [vez, setVez] = useState(0);
+  const ultimo = useRef(children);
+  const sai = k !== v;
+  useEffect(() => {
+    if (!sai) { ultimo.current = children; return; }
+    const i = window.setTimeout(() => { setV(k); setVez(1); aoTrocar?.(); }, tempo(150));
+    return () => window.clearTimeout(i);
+  });
+  return <div key={v} className={`m-troca${className ? ' ' + className : ''}`} data-vez={vez} data-sai={sai ? '' : undefined} inert={sai} aria-live="polite">{sai ? ultimo.current : children}</div>;
+}
+// Duração em milissegundos, já contando o movimento reduzido e a câmera lenta (?lento=20).
+export const tempo = (ms: number) => (document.documentElement.hasAttribute('data-calmo') ? 0 : ms * ((window as unknown as { __lento?: number }).__lento ?? 1));
 
 /* ---------- abre e fecha sem medir ---------- */
 export function Abre({ on, children, id }: { on: boolean; children: React.ReactNode; id?: string }) {

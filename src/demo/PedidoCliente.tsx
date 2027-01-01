@@ -3,10 +3,11 @@
 // A página única do pedido, do lado do cliente: muda no lugar quando o Johnny responde.
 import React, { useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { dinheiro, faixaTxt, HORAS, Horas, IDIOMAS, mudarPedido, nomes, Pedido, PERGUNTAS, periodoL } from '@/demo/store';
-import { Aceite, Botao, Campo, Carregando, Grupo, Linhas, Outro, Pagar, Recado, rolarAte, T3, Topo, Trilho, useEstado, useT } from '@/demo/ui';
+import { cidadeL, dinheiro, faixaTxt, HORAS, Horas, IDIOMAS, mudarPedido, nomes, Pedido, PERGUNTAS, periodoL } from '@/demo/store';
+import { distancia } from '@/demo/lugar';
+import { Aceite, acompanhar, aoTopo, Botao, Campo, Carregando, Grupo, Linhas, Outro, Pagar, Recado, T3, Topo, Trilho, useEstado, useT } from '@/demo/ui';
 import Ficha, { pedras } from '@/demo/Ficha';
-import { Abre, Numero, Selo } from '@/marca/Marca';
+import { Abre, Numero, Selo, Troca } from '@/marca/Marca';
 
 export default function PedidoCliente() {
   const e = useEstado();
@@ -21,8 +22,8 @@ export default function PedidoCliente() {
         <div className="p-so"><h1 className="d-h1">{t('Pedido não encontrado.', 'Request not found.', '依頼が見つかりません')}</h1><p className="d-sub">{t('Os pedidos de teste ficam só no aparelho em que foram feitos.', 'Test requests stay only on the device where they were made.', 'テストの依頼は、作成した端末にのみ保存されます。')}</p><Botao href="/pedir">{t('Fazer um pedido', 'Make a request', '依頼する')}</Botao></div>
       ) : (
         <div className="p-dupla p-vivo">
-          <div className="p-lado"><Ficha t={t} passo={p.status === 'falta' ? t('Falta a sua resposta', 'Waiting for your reply', 'ご返信をお待ちしています') : p.status === 'novo' && !p.faixa ? t('Esperando o Johnny', 'Waiting for Johnny', 'ジョニーの承認待ち') : undefined} feitas={pedras(p)} atual={p.status !== 'recusado' && p.status !== 'desistiu'} titulo={p.nome} linhas={[[t('Datas', 'Dates', '日程'), periodoL(p, l)], [t('Cidade', 'City', '都市'), p.cidade], [t('Idiomas', 'Languages', '言語'), nomes(IDIOMAS, p.idiomas, l)], [t('Valor', 'Price', '金額'), p.total ? dinheiro(p.total, l) : p.faixa ? faixaTxt(p.faixa, l) : '']]} /></div>
-          <div className="p-estado" key={p.status} aria-live="polite"><Corpo p={p} t={t} l={l} aceite={aceite} setAceite={setAceite} /></div>
+          <div className="p-lado"><Ficha t={t} passo={p.status === 'falta' ? t('Falta a sua resposta', 'Waiting for your reply', 'ご返信をお待ちしています') : p.status === 'novo' && !p.faixa ? t('Esperando o Johnny', 'Waiting for Johnny', 'ジョニーの承認待ち') : undefined} feitas={pedras(p)} atual={p.status !== 'recusado' && p.status !== 'desistiu'} titulo={p.nome} linhas={[[t('Datas', 'Dates', '日程'), periodoL(p, l)], [t('Cidade', 'City', '都市'), cidadeL(p, l)], [t('Idiomas', 'Languages', '言語'), nomes(IDIOMAS, p.idiomas, l)], [t('Valor', 'Price', '金額'), p.total ? dinheiro(p.total, l) : p.faixa ? faixaTxt(p.faixa, l) : '']]} /></div>
+          <Troca k={p.status} className="p-estado" aoTrocar={aoTopo}><Corpo p={p} t={t} l={l} aceite={aceite} setAceite={setAceite} /></Troca>
         </div>
       )}
     </div>
@@ -79,12 +80,13 @@ function Corpo({ p, t, l, aceite, setAceite }: { p: Pedido; t: T3; l: 'PT' | 'EN
         <ol className="p-contrato">
           <li>{t('A data só fica reservada com este contrato aceito e o sinal pago.', 'The date is only reserved once this contract is accepted and the deposit paid.', '契約への同意と手付金の支払いをもって日程が確定します。')}</li>
           {estudo > 0 && <li>{t(`Estudo feito é estudo pago: ${dinheiro(estudo, l)} do sinal não voltam depois que ele estuda o material.`, `Study done is study paid: ${dinheiro(estudo, l)} of the deposit is not refunded once he has studied the material.`, `資料の準備後、手付金のうち準備費${dinheiro(estudo, l)}は返金されません。`)}</li>}
+          {distancia(p) === 'exterior' && <li>{t('Trabalho fora do Brasil: passagem e hospedagem ficam por conta da produção.', 'Work outside Brazil: flights and accommodation are covered by the production.', 'ブラジル国外での仕事の場合、渡航費と宿泊費は制作側のご負担となります。')}</li>}
           <li>{t('Desistência: quanto mais perto do evento, maior a parte cobrada. O Johnny define os prazos.', 'Cancellation: the closer to the event, the larger the amount charged. Johnny sets the deadlines.', 'キャンセル料は開催日が近いほど高くなります。期限はジョニーが定めます。')}</li>
           <li>{t('Se o Johnny cancelar, o sinal é devolvido em dobro, como manda a lei.', 'If Johnny cancels, twice the deposit is returned, as the law requires.', 'ジョニーの都合でキャンセルする場合、法律に従い手付金の倍額を返金します。')}</li>
         </ol>
         <p className="d-nota">{t('O contrato de verdade passa por um advogado antes de valer.', 'The real contract will be reviewed by a lawyer first.', '実際の契約書は弁護士の確認後に使用します。')}</p>
-        <Aceite on={aceite} set={(b) => { setAceite(b); if (b) { mudarPedido(p.id, { aceite: Date.now() }); window.setTimeout(() => rolarAte(pagar.current, 150), 300); } }}>{t('Li e aceito o contrato (simulação, sem validade)', 'I have read and accept the contract (simulation, not binding)', '契約書を読み、同意します（テスト用・法的効力なし）')}</Aceite>
-        <div ref={pagar}><Abre on={aceite}><Pagar valor={dinheiro(sinal, l)} onPago={() => { mudarPedido(p.id, { status: 'reservado', lido: false }); rolarAte(document.querySelector('.p-dupla'), 64); }} /></Abre></div>
+        <Aceite on={aceite} set={(b) => { setAceite(b); if (b) { mudarPedido(p.id, { aceite: Date.now() }); acompanhar(pagar.current, 170); } }}>{t('Li e aceito o contrato (simulação, sem validade)', 'I have read and accept the contract (simulation, not binding)', '契約書を読み、同意します（テスト用・法的効力なし）')}</Aceite>
+        <div ref={pagar}><Abre on={aceite}><Pagar valor={dinheiro(sinal, l)} onPago={() => mudarPedido(p.id, { status: 'reservado', lido: false })} /></Abre></div>
         <button type="button" className="b-texto" onClick={() => mudarPedido(p.id, { status: 'desistiu' })}><span>{t('Não quero seguir', 'I do not want to go ahead', '見送る')}</span></button>
       </>
     );

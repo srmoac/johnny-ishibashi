@@ -6,10 +6,12 @@ import {
   aprender, avisa, DECIDE, Estado, exemplo, faixaTxt, FASES, FORMATO, HORAS, IDIOMAS, MATERIAL, montar, MOTIVOS, mudar, mudarPedido, nomes, Pedido, PERGUNTAS, periodo, QUEM,
   rs, selo, SITUACAO, suaVez, sugerir, textoFalta, textoProposta, textoRecusa, TIPOS, Trabalho, valorSugerido, VERBA, recomecar, Tipo, temEstudo,
 } from '@/demo/store';
-import { Acao, Botao, Campo, Carregando, Chave, Contador, Grupo, ir, Linhas, Mais, Marcas, Outro, Recado, Regua, rolarAte, Topo, Trilho, useEstado, useHash, useLargo } from '@/demo/ui';
+import { distancia } from '@/demo/lugar';
+import { Acao, acompanhar, aoTopo, Botao, Campo, Carregando, Chave, Contador, Grupo, ir, Linhas, Mais, Marcas, Outro, Recado, Regua, rolarAte, Topo, Trilho, useEstado, useHash, useLargo } from '@/demo/ui';
+import { useLanguage } from '@/context/LanguageContext';
 import { ligar, mandar, situacao, SituacaoAviso } from '@/demo/avisos';
 import { pedras } from '@/demo/Ficha';
-import { Abre, Blocos, Icone, NomeBloco, Numero, Ponte, PonteMini, Selo, Sigla } from '@/marca/Marca';
+import { Abre, Blocos, Icone, NomeBloco, Numero, Ponte, PonteMini, Selo, Sigla, Troca } from '@/marca/Marca';
 import type { NomeIcone } from '@/marca/icones';
 
 const quando = (n: number) => { const h = (Date.now() - n) / 36e5; return h < 0.05 ? 'agora' : h < 20 ? 'hoje' : h < 44 ? 'ontem' : `há ${Math.round(h / 24)} dias`; };
@@ -107,7 +109,11 @@ function Entrar() {
 }
 
 /* ---------- lista ---------- */
+// A lista só se apresenta uma vez; ao voltar para ela, está parada no lugar.
+let listaVista = false;
 function Lista({ e, ativo }: { e: Estado; ativo?: string }) {
+  const [nova] = useState(() => !listaVista);
+  useEffect(() => { listaVista = true; }, []);
   const [velhos, setVelhos] = useState(false);
   const ord = [...e.pedidos].sort((x, y) => y.mexeu - x.mexeu);
   const vez = ord.filter(suaVez), anda = ord.filter((p) => ['falta', 'proposta', 'reservado'].includes(p.status)), fim = ord.filter((p) => ['recusado', 'encerrado', 'desistiu'].includes(p.status));
@@ -119,7 +125,7 @@ function Lista({ e, ativo }: { e: Estado; ativo?: string }) {
     </button></li>
   );
   return (
-    <section className="j-lista">
+    <section className="j-lista" data-nova={nova ? '' : undefined}>
       <h1 className="d-h1">{vez.length === 0 ? 'Nada esperando você.' : vez.length === 1 ? '1 pedido espera o seu sim.' : `${vez.length} pedidos esperam o seu sim.`}</h1>
       {vez.length > 0 ? <ul>{vez.map(Item)}</ul> : <p className="d-sub">Quando um cliente aceitar um valor, o seu celular toca.</p>}
       {anda.length > 0 && <><h2 className="d-h2">Em andamento <small>sem nada para você fazer</small></h2><ul>{anda.map(Item)}</ul></>}
@@ -146,9 +152,9 @@ function UmPedido({ e, p }: { e: Estado; p: Pedido }) {
   const texto = msg ?? textoProposta(p, v, e.validade);
   const mudou = v !== sug;
   const acima = !!p.faixa && v > p.faixa[1];
-  const resolver = (x: Partial<Pedido>) => { setVolta(p); mudarPedido(p.id, { enviado: Date.now(), ...x }); setGaveta(''); rolarAte(document.querySelector('.j-pedido'), 130); };
+  const resolver = (x: Partial<Pedido>) => { setVolta(p); mudarPedido(p.id, { enviado: Date.now(), ...x }); setGaveta(''); };
   const aprovar = () => { if (mudou) aprender(p, v, 'correcao'); resolver({ status: 'proposta', ...pr, msg: texto, validade: e.validade }); };
-  const abrir = (k: Gaveta) => { setGaveta(gaveta === k ? '' : k); if (gaveta !== k) window.setTimeout(() => rolarAte(gav.current, 150), 280); };
+  const abrir = (k: Gaveta) => { setGaveta(gaveta === k ? '' : k); if (gaveta !== k) acompanhar(gav.current, 150); };
   const lim: [number, number] = [Math.floor((s.faixa[0] * 0.6) / 500) * 500, Math.ceil((Math.max(s.faixa[1], p.faixa?.[1] ?? 0) * 1.5) / 500) * 500];
   const novo = p.status === 'novo';
 
@@ -159,8 +165,8 @@ function UmPedido({ e, p }: { e: Estado; p: Pedido }) {
         <PonteMini feitas={pedras(p)} />
       </header>
 
-      <div className="j-corpo" key={p.status}>
-        {novo ? (
+      <Troca k={p.status} className="j-corpo" aoTrocar={aoTopo}>
+        {novo ? (<>
           <section className="j-prop">
             <p className="j-aceitou">{p.faixa ? <><Icone n="ok" s={18} />O cliente aceitou: {faixaTxt(p.faixa)}</> : p.tipo === 'outro' ? <><Icone n="info" s={18} />Fora das suas áreas. O valor é um palpite.</> : <><Icone n="info" s={18} />O cliente ainda não viu o valor. Confira antes de aprovar.</>}</p>
             <label className="j-valor"><small>Proposta pronta</small><span><em>R$</em><b data-v={rs(v).slice(3)}><input aria-label="Valor da proposta em reais" inputMode="numeric" type="text" value={rs(v).slice(3)} onChange={(x) => { setV(numero(x.target.value)); setMsg(null); }} /></b><Icone n="edita" s={20} /></span></label>
@@ -169,7 +175,7 @@ function UmPedido({ e, p }: { e: Estado; p: Pedido }) {
             <Abre on={mudou}><p className="j-aprende"><Icone n="grafico" s={18} /><span>{acima ? 'Acima do que o cliente aceitou: ele vai ver o novo valor antes de pagar. ' : ''}O site sugeriu {rs(sug)} e vai aprender com a sua mudança.</span></p></Abre>
             <dl className="j-fatos">
               <div><dt><Icone n="data" s={18} />Datas</dt><dd>{periodo(p)}<small>{p.dias} {p.dias === 1 ? 'dia' : 'dias'} de trabalho</small></dd></div>
-              <div><dt><Icone n="lugar" s={18} />Cidade</dt><dd>{p.cidade}</dd></div>
+              <div><dt><Icone n="lugar" s={18} />Cidade</dt><dd>{p.cidade}{distancia(p) !== 'perto' && <small>{distancia(p) === 'brasil' ? 'viagem já contada' : 'passagem e hotel à parte'}</small>}</dd></div>
               <div><dt><Icone n="fala" s={18} />Idiomas</dt><dd>{nomes(IDIOMAS, p.idiomas)}</dd></div>
               <div><dt><Icone n="hora" s={18} />Por dia</dt><dd>{nomes(HORAS, [p.horas])}</dd></div>
               <div><dt><Icone n="carteira" s={18} />Sinal</dt><dd>{rs(pr.sinal)}{pr.estudo > 0 && <small>{rs(pr.estudo)} são do estudo</small>}</dd></div>
@@ -179,16 +185,14 @@ function UmPedido({ e, p }: { e: Estado; p: Pedido }) {
             <Mais on={ler} set={setLer}>Ler a mensagem que vai junto</Mais>
             <Abre on={ler}><Campo longo nome="Mensagem" dica={p.lang === 'PT' ? 'Já vem escrita. Mude se quiser.' : `O cliente escreveu em ${p.lang === 'EN' ? 'inglês' : 'japonês'}, então ela vai em ${p.lang === 'EN' ? 'inglês' : 'japonês'}.`} v={texto} set={setMsg} /></Abre>
           </section>
-        ) : <Situacao e={e} p={p} volta={volta ? () => { mudarPedido(p.id, { ...volta, lido: true }); setVolta(null); } : undefined} />}
-      </div>
+          <div className="j-decide">
+            <Botao ic="ok" onClick={aprovar}>Aprovar e enviar</Botao>
+            <Acao ic="duvida" on={gaveta === 'perguntar'} onClick={() => abrir('perguntar')}>Perguntar</Acao>
+            <Acao ic="fecha" on={gaveta === 'recusar'} onClick={() => abrir('recusar')}>Recusar</Acao>
+          </div>
+        </>) : <Situacao e={e} p={p} volta={volta ? () => { mudarPedido(p.id, { ...volta, lido: true }); setVolta(null); } : undefined} />}
+      </Troca>
 
-      {novo && (
-        <div className="j-decide">
-          <Botao ic="ok" onClick={aprovar}>Aprovar e enviar</Botao>
-          <Acao ic="duvida" on={gaveta === 'perguntar'} onClick={() => abrir('perguntar')}>Perguntar</Acao>
-          <Acao ic="fecha" on={gaveta === 'recusar'} onClick={() => abrir('recusar')}>Recusar</Acao>
-        </div>
-      )}
       <div ref={gav}>
         <Abre on={novo && gaveta === 'porque'}><Porque e={e} p={p} /></Abre>
         <Abre on={novo && gaveta === 'perguntar'}><Perguntar p={p} ok={resolver} /></Abre>
@@ -248,7 +252,7 @@ function Porque({ e, p }: { e: Estado; p: Pedido }) {
         {s.comparados.map(({ t, rotulo }, i) => <li key={t.id} style={{ '--w': t.valor / m, '--i': i } as React.CSSProperties}><span><b>{t.nome}</b><small>{t.dias} {t.dias === 1 ? 'dia' : 'dias'}, {t.idiomas} idiomas · {rotulo.toLowerCase()}</small></span><i /><em>{rs(t.valor)}</em></li>)}
         <li className="j-este" style={{ '--w': (s.faixa[0] + s.faixa[1]) / 2 / m, '--i': s.comparados.length } as React.CSSProperties}><span><b>{p.nome}</b><small>{s.pesou}</small></span><i /><em>{rs((s.faixa[0] + s.faixa[1]) / 2)}</em></li>
       </ul>
-      <p className="d-nota">Base de {rs(s.base)} por dia{s.viagem ? `, mais ${rs(s.viagem)} de viagem` : ''}. Confiança {s.confianca}.</p>
+      <p className="d-nota">Base de {rs(s.base)} por dia{s.viagem ? `, mais ${rs(s.viagem)} de viagem` : distancia(p) === 'exterior' ? ', com passagem e hospedagem por conta da produção' : ''}. Confiança {s.confianca}.</p>
     </section>
   );
 }
@@ -321,6 +325,7 @@ const Aulas = ({ e }: { e: Estado }) => (
 /* ---------- ajustes ---------- */
 function Ajustes({ e, avisos }: { e: Estado; avisos: boolean }) {
   const [ok, setOk] = useState(false);
+  const { setLanguage } = useLanguage();
   const frase = `Oi! Para eu te responder mais rápido, conta aqui o que você precisa. ${e.faixaNaHora ? 'O valor aparece na hora' : 'Leva dois minutos'}: ${typeof window === 'undefined' ? '' : window.location.origin}/pedir`;
   const av = useRef<HTMLDivElement>(null);
   useEffect(() => { if (avisos) window.setTimeout(() => rolarAte(av.current, 90), 200); }, [avisos]);
@@ -341,7 +346,7 @@ function Ajustes({ e, avisos }: { e: Estado; avisos: boolean }) {
       </div>
       <div className="j-bloco"><h2>Alguém chamou no WhatsApp?</h2><Recado>{frase}</Recado><div className="p-pe"><Botao tipo="linha" ic={ok ? 'ok' : 'copia'} onClick={async () => { try { await navigator.clipboard.writeText(frase); setOk(true); window.setTimeout(() => setOk(false), 2200); } catch { setOk(false); } }}>{ok ? 'Frase copiada' : 'Copiar a frase'}</Botao></div></div>
       {e.conta === 'marcos' && <div className="j-bloco"><h2>Aparelhos com acesso</h2><Chave on={e.aparelho} set={(b) => mudar((s) => ({ ...s, aparelho: b }))} texto={e.aparelho ? 'Desligue se o celular for perdido.' : 'Sem acesso. Ele precisa entrar de novo.'}>iPhone do Johnny</Chave></div>}
-      <div className="p-dois"><button type="button" className="b-texto" onClick={() => { recomecar(); ir('/'); }}><span>Recomeçar o teste do zero</span></button><button type="button" className="b-texto" onClick={() => { mudar((s) => ({ ...s, conta: '' })); ir('/'); }}><span>Sair da conta</span></button></div>
+      <div className="p-dois"><button type="button" className="b-texto" onClick={() => { recomecar(); setLanguage('PT'); ir('/'); }}><span>Recomeçar o teste do zero</span></button><button type="button" className="b-texto" onClick={() => { mudar((s) => ({ ...s, conta: '' })); ir('/'); }}><span>Sair da conta</span></button></div>
     </section>
   );
 }

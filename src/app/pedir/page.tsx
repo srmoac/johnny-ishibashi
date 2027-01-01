@@ -1,15 +1,16 @@
 'use client';
 
 // Pedido em uma página só: três blocos que se fecham em resumo, e o valor aparece no fim.
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { criar, DECIDE, dinheiro, exemplo, faixaTxt, FASES, FLEX, FORMATO, fora, HORAS, Horas, IDIOMAS, nomes, Op, periodoL, QUEM, sugerir, temEstudo, Tipo, TIPOS, tx, VERBA, Verba, Pedido } from '@/demo/store';
-import { Botao, Calendario, Campo, Cidade, Contador, diaLongo, Erro, Grupo, Mais, Marcas, rolarAte, Topo, Trilho, useEstado, useT } from '@/demo/ui';
+import { cidadeL, criar, DECIDE, dinheiro, exemplo, faixaTxt, FASES, FLEX, FORMATO, HORAS, Horas, IDIOMAS, nomes, Op, periodoL, QUEM, sugerir, temEstudo, Tipo, TIPOS, tx, VERBA, Verba, Pedido } from '@/demo/store';
+import { distancia, Lugar } from '@/demo/lugar';
+import { acompanhar, Botao, Calendario, Campo, Cidade, Contador, diaLongo, Erro, Grupo, Mais, Marcas, Topo, Trilho, useEstado, useT } from '@/demo/ui';
 import Ficha from '@/demo/Ficha';
 import { Abre, Blocos, Icone, NomeBloco, Numero } from '@/marca/Marca';
 
-const vazio = () => ({ tipo: 'musical' as Tipo, nome: '', empresa: '', fases: [] as string[], material: [] as string[], ini: '', fim: '', dias: 1, cidade: '', horas: 'h6' as Horas, flex: 'alguns', idiomas: ['pt'] as string[], formato: [] as string[], quem: [] as string[], verba: 'ns' as Verba, decide: 'mes', contato: '', email: '', whats: '', indicacao: '' });
+const vazio = () => ({ tipo: 'musical' as Tipo, nome: '', empresa: '', fases: [] as string[], material: [] as string[], ini: '', fim: '', dias: 1, cidade: '', lugar: undefined as Lugar | undefined, horas: 'h6' as Horas, flex: 'alguns', idiomas: ['pt'] as string[], formato: [] as string[], quem: [] as string[], verba: 'ns' as Verba, decide: 'mes', contato: '', email: '', whats: '', indicacao: '' });
 type F = ReturnType<typeof vazio>;
 type Erros = Partial<Record<'nome' | 'datas' | 'cidade' | 'idiomas' | 'contato' | 'email', string>>;
 const SIMNAO: Op[] = [{ k: 'sim', l: ['Tem', 'Yes', 'ある'] }, { k: 'nao', l: ['Ainda não', 'Not yet', 'まだない'] }];
@@ -21,19 +22,18 @@ export default function Pedir() {
   const [n, setN] = useState(0);
   const [f, setF] = useState<F>(vazio);
   const [er, setEr] = useState<Erros>({});
-  const [mais, setMais] = useState([false, false, false]);
+  const [mais, setMais] = useState(false);
   const [nao, setNao] = useState(false);
   const [fim, setFim] = useState(false);
   const blocos = useRef<(HTMLElement | null)[]>([]);
   const anda = useRef(false);
   const set = (x: Partial<F>) => { setF((a) => ({ ...a, ...x })); setEr({}); };
   const abrir = (m: number) => { anda.current = true; setEr({}); setNao(false); setN(m); };
-  // Leva o bloco aberto até o topo quando os outros terminam de fechar.
-  useEffect(() => {
+  // O bloco aberto desliza até o topo no mesmo movimento em que os outros fecham.
+  useLayoutEffect(() => {
     if (!anda.current) return;
     anda.current = false;
-    const i = window.setTimeout(() => rolarAte(blocos.current[n]), 260);
-    return () => window.clearTimeout(i);
+    acompanhar(blocos.current[n], n === 3 ? 96 : 76);
   }, [n]);
 
   const conferir = (m: number): Erros => {
@@ -70,7 +70,7 @@ export default function Pedir() {
   const quando = f.ini ? (f.fim && f.fim !== f.ini ? `${diaLongo(f.ini, l)} – ${diaLongo(f.fim, l)}` : diaLongo(f.ini, l)) : '';
   const resumo = [
     [tx(TIPOS.find((o) => o.k === f.tipo)!.l, l), f.nome].filter(Boolean).join(' · '),
-    [f.ini && periodoL(f, l), f.cidade, nomes(HORAS, [f.horas], l)].filter(Boolean).join(' · '),
+    [f.ini && periodoL(f, l), cidadeL(f, l), nomes(HORAS, [f.horas], l)].filter(Boolean).join(' · '),
     [nomes(IDIOMAS, f.idiomas, l), f.contato].filter(Boolean).join(' · '),
   ];
   const titulos = [t('O evento', 'The event', 'イベント'), t('Quando e onde', 'When and where', '日程と場所'), t('Idiomas e contato', 'Languages and contact', '言語と連絡先')];
@@ -85,7 +85,6 @@ export default function Pedir() {
       <Abre on={n === i}><div className="p-corpo">{corpo}<div className="p-pe"><Botao onClick={seguir}>{botao}</Botao></div></div></Abre>
     </section>
   );
-  const Extra = (i: number, c: React.ReactNode) => (<><Mais on={mais[i]} set={(b) => setMais((a) => a.map((x, j) => (j === i ? b : x)))}>{t('Mais detalhes (opcional)', 'More details (optional)', '詳細を追加（任意）')}</Mais><Abre on={mais[i]}><div className="p-extra">{c}</div></Abre></>);
 
   return (
     <div className="p-app">
@@ -102,10 +101,6 @@ export default function Pedir() {
             <Abre on={!aceita}><div className="d-recado" role="status"><div><b>{t('Este tipo de evento o Johnny não faz hoje.', 'Johnny does not do this type of event today.', 'この種類のイベントは、現在お受けしていません。')}</b><div>{t('Ele se dedica a esportes, shows e musicais. Obrigado por lembrar dele.', 'He focuses on sports, concerts and musicals. Thank you for thinking of him.', '現在はスポーツ、コンサート、ミュージカルを専門としています。お声がけありがとうございます。')}</div></div></div></Abre>
             <Campo nome={t('Nome do projeto', 'Project name', 'プロジェクト名')} v={f.nome} set={(v) => set({ nome: v })} erro={er.nome} />
             <Grupo nome={t('Tem roteiro ou letras para ele estudar antes?', 'Is there a script or lyrics for him to study first?', '事前に確認できる台本や歌詞はありますか')}><Trilho ops={SIMNAO} v={f.material.includes('roteiro') || f.material.includes('letras') ? 'sim' : 'nao'} set={(v) => set({ material: v === 'sim' ? ['roteiro'] : [] })} /></Grupo>
-            {Extra(0, <>
-              {FASES[f.tipo].length > 0 && <Grupo nome={t('O que vai acontecer?', 'What will happen?', '内容')}><Marcas varios ops={FASES[f.tipo]} v={f.fases} set={(v) => set({ fases: v })} /></Grupo>}
-              <Campo nome={t('Quem está produzindo', 'Who is producing it', '主催・制作')} v={f.empresa} set={(v) => set({ empresa: v })} />
-            </>)}
             <p className="d-nota">{t('Procura aulas?', 'Looking for lessons?', 'レッスンをご希望ですか？')} <Link href="/aulas/marcar">{t('Marque a primeira conversa', 'Book the first conversation', '最初の面談を予約する')}</Link>{t('. ', '. ', '。')}{t('Já é cliente? Continue falando direto com o Johnny.', 'Already a client? Keep talking directly to Johnny.', '既存のお客様は、これまで通りジョニーに直接ご連絡ください。')}</p>
           </>, t('Seguir para as datas', 'Go to the dates', '日程へ進む'))}
 
@@ -116,37 +111,41 @@ export default function Pedir() {
               <Erro m={er.datas} />
             </div>
             <Abre on={total > 1}><Grupo nome={t('Em quantos desses dias ele trabalha?', 'On how many of those days does he work?', 'そのうち稼働するのは何日ですか')}><Contador nome={t('Dias de trabalho', 'Working days', '稼働日数')} v={f.dias} max={Math.max(1, Math.min(60, total))} set={(v) => set({ dias: v })} unidade={f.dias === 1 ? t('dia', 'day', '日') : t('dias', 'days', '日')} /></Grupo></Abre>
-            <Cidade nome={t('Cidade', 'City', '都市')} v={f.cidade} set={(v) => set({ cidade: v })} erro={er.cidade} />
+            <Cidade nome={t('Cidade', 'City', '都市')} v={f.lugar ? cidadeL(f, l) : f.cidade} lugar={f.lugar} set={(v, lugar) => set({ cidade: lugar ? cidadeL({ cidade: v, lugar }, 'PT') : v, lugar })} erro={er.cidade} />
             <Grupo nome={t('Horas por dia', 'Hours per day', '1日の時間')}><Trilho ops={HORAS} v={f.horas} set={(v) => set({ horas: v as Horas })} /></Grupo>
-            {Extra(1, <Grupo nome={t('As datas podem mudar?', 'Can the dates change?', '日程の変更は可能ですか')}><Trilho ops={FLEX} v={f.flex} set={(v) => set({ flex: v })} /></Grupo>)}
           </>, t('Seguir para os idiomas', 'Go to the languages', '言語へ進む'))}
 
           {Bloco(2, <>
             <Grupo nome={t('Entre quais idiomas?', 'Between which languages?', '対応言語')} erro={er.idiomas}><Marcas varios ops={IDIOMAS} v={f.idiomas} set={(v) => set({ idiomas: v })} /></Grupo>
             <Campo nome={t('Seu nome', 'Your name', 'お名前')} dica={t('Versão de teste: pode ser inventado. Nada sai deste aparelho.', 'Test version: it can be made up. Nothing leaves this device.', 'テスト版です。架空のお名前で構いません。情報は送信されません。')} v={f.contato} set={(v) => set({ contato: v })} erro={er.contato} />
             <Campo nome="E-mail" modo="email" v={f.email} set={(v) => set({ email: v })} erro={er.email} />
-            {Extra(2, <>
+            <Mais on={mais} set={setMais}>{t('Contar mais sobre o projeto (opcional)', 'Tell us more about the project (optional)', 'プロジェクトの詳細を追加（任意）')}</Mais>
+            <Abre on={mais}><div className="p-extra">
+              {FASES[f.tipo].length > 0 && <Grupo nome={t('O que vai acontecer?', 'What will happen?', '内容')}><Marcas varios ops={FASES[f.tipo]} v={f.fases} set={(v) => set({ fases: v })} /></Grupo>}
+              <Campo nome={t('Quem está produzindo', 'Who is producing it', '主催・制作')} v={f.empresa} set={(v) => set({ empresa: v })} />
+              <Grupo nome={t('As datas podem mudar?', 'Can the dates change?', '日程の変更は可能ですか')}><Trilho ops={FLEX} v={f.flex} set={(v) => set({ flex: v })} /></Grupo>
               <Campo nome="WhatsApp" modo="tel" v={f.whats} set={(v) => set({ whats: v })} />
               <Grupo nome={t('Formato', 'Format', '通訳形式')} dica={t('Na simultânea, ele fala junto. Na consecutiva, fala depois, em trechos.', 'In simultaneous, he speaks at the same time. In consecutive, after each passage.', '同時通訳は話者と同時に、逐次通訳は区切りごとに後から訳します。')}><Marcas varios ops={FORMATO} v={f.formato} set={(v) => set({ formato: v[v.length - 1] === 'ns' ? ['ns'] : v.filter((i) => i !== 'ns') })} /></Grupo>
               <Grupo nome={t('Quem vai falar?', 'Who will speak?', '話す人')}><Marcas varios ops={QUEM} v={f.quem} set={(v) => set({ quem: v })} /></Grupo>
               <Grupo nome={t('Qual o orçamento previsto?', 'What is the planned budget?', 'ご予算')}><Marcas ops={VERBA} v={[f.verba]} set={(v) => set({ verba: v[0] as Verba })} /></Grupo>
               <Grupo nome={t('Quando vocês decidem?', 'When will you decide?', 'いつ決定しますか')}><Trilho ops={DECIDE} v={f.decide} set={(v) => set({ decide: v })} /></Grupo>
               <Campo nome={t('Quem indicou o Johnny?', 'Who recommended Johnny?', 'ご紹介者')} v={f.indicacao} set={(v) => set({ indicacao: v })} />
-            </>)}
+            </div></Abre>
           </>, comValor ? t('Ver o valor', 'See the price', '料金の目安を見る') : t('Conferir e enviar', 'Review and send', '確認して送信'))}
         </div>
 
         <div className="p-lado" ref={(el) => { blocos.current[3] = el; }}>
-          <Ficha t={t} feitas={n === 3 ? 1 : 0} titulo={f.nome || t('Seu projeto', 'Your project', 'プロジェクト')} linhas={[[t('Datas', 'Dates', '日程'), f.ini && periodoL(f, l)], [t('Cidade', 'City', '都市'), f.cidade], [t('Idiomas', 'Languages', '言語'), f.idiomas.length > 1 ? nomes(IDIOMAS, f.idiomas, l) : '']]} />
+          <Ficha t={t} feitas={n === 3 ? 1 : 0} titulo={f.nome || t('Seu projeto', 'Your project', 'プロジェクト')} linhas={[[t('Datas', 'Dates', '日程'), f.ini && periodoL(f, l)], [t('Cidade', 'City', '都市'), f.cidade && cidadeL(f, l)], [t('Idiomas', 'Languages', '言語'), f.idiomas.length > 1 ? nomes(IDIOMAS, f.idiomas, l) : '']]} />
           <Abre on={n === 3}>
-            <div className="p-valor" aria-live="polite">
+            <div className="p-valor" key={n === 3 ? 'v' : ''} aria-live="polite">
               {fim ? (
                 <><h2>{t('Tudo bem.', 'No problem.', '承知しました')}</h2><p>{t('Nada foi cobrado, e o Johnny não recebeu aviso nenhum. Quando quiser, é só fazer outro pedido.', 'Nothing was charged and Johnny was not notified. You can make another request any time.', '費用は発生せず、ジョニーにも通知されていません。またいつでもご依頼ください。')}</p><Botao tipo="linha" href="/">{t('Voltar ao site', 'Back to the site', 'サイトに戻る')}</Botao></>
               ) : mostra ? (
                 <>
                   <small className="p-selo">{t('Estimativa: o Johnny confirma', 'Estimate: Johnny confirms', '目安：ジョニーが確認します')}</small>
                   <strong><Numero v={faixaTxt(s!.faixa, l)} /></strong>
-                  <p>{t('Pelo que você contou', 'Based on what you told us', '入力内容に基づく目安')}: {f.dias} {f.dias === 1 ? t('dia', 'day', '日') : t('dias', 'days', '日')}, {nomes(HORAS, [f.horas], l).toLowerCase()}, {f.idiomas.length} {t('idiomas', 'languages', '言語')}{fora(f.cidade) ? t(', com viagem', ', with travel', '、移動あり') : ''}.</p>
+                  <p>{t('Pelo que você contou', 'Based on what you told us', '入力内容に基づく目安')}: {f.dias} {f.dias === 1 ? t('dia', 'day', '日') : t('dias', 'days', '日')}, {nomes(HORAS, [f.horas], l).toLowerCase()}, {f.idiomas.length} {t('idiomas', 'languages', '言語')}{distancia(f) === 'brasil' ? t(', com viagem', ', with travel', '、移動あり') : ''}.</p>
+                  {distancia(f) === 'exterior' && <p>{t('Passagem e hospedagem ficam por conta da produção e não estão neste valor.', 'Flights and accommodation are covered by the production and are not included.', '渡航費と宿泊費は制作側のご負担となり、この金額には含まれません。')}</p>}
                   {estudo > 0 && <p>{t(`Já conta ${dinheiro(estudo, l)} de estudo do material, pagos junto com o sinal.`, `It already includes ${dinheiro(estudo, l)} for studying the material, paid with the deposit.`, `資料の事前準備費${dinheiro(estudo, l)}を含みます（手付金と一緒にお支払い）。`)}</p>}
                   <Botao ic="ok" onClick={mandar}>{t('Aceitar e enviar', 'Accept and send', '同意して送信する')}</Botao>
                   <p className="p-mini">{t('Você não paga nada agora. Só depois que o Johnny aprovar.', 'You pay nothing now. Only after Johnny approves.', '今はお支払い不要です。ジョニーの承認後にお支払いいただきます。')}</p>

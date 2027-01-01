@@ -3,7 +3,7 @@
 // Marcar a conversa de diagnóstico: dia, caso e pagamento na mesma página.
 import React, { useRef, useState } from 'react';
 import { MES_EN, mudar, Op, rs, tx } from '@/demo/store';
-import { Botao, Calendario, Campo, Carregando, diaLongo, Erro, Grupo, Linhas, Marcas, Outro, Pagar, Recado, rolarAte, Topo, Trilho, useEstado, useT } from '@/demo/ui';
+import { acompanhar, Botao, Calendario, Campo, Carregando, diaLongo, Erro, Grupo, Linhas, Marcas, Outro, Pagar, Recado, rolarAte, Topo, Trilho, useEstado, useT } from '@/demo/ui';
 import { Abre, Blocos, Numero } from '@/marca/Marca';
 
 const PARA: Op[] = [{ k: 'turne', l: ['Trabalho em turnê', 'Work on tour', 'ツアーでの仕事'] }, { k: 'clube', l: ['Clube ou seleção', 'Club or national team', 'クラブ・代表チーム'] }, { k: 'pais', l: ['Mudança de país', 'Moving abroad', '海外移住'] }, { k: 'outro', l: ['Outro', 'Other', 'その他'] }];
@@ -33,13 +33,13 @@ export default function Marcar() {
     if (r.dia) { rolarAte(cal.current); return; }
     if (r.nome) return;
     setPagar(true);
-    window.setTimeout(() => rolarAte(fim.current, 120), 280);
+    acompanhar(fim.current, 96);
   };
   const pago = () => {
     const a = { ...f, idioma: 'def', dia: curto(dia), id: 'a' + Date.now().toString(36), criado: Date.now(), valor: e.conversa, para: PARA.find((o) => o.k === f.para)!.l[0], nivel: NIVEL.find((o) => o.k === f.nivel)!.l[0] };
     mudar((s) => ({ ...s, aulas: [a, ...s.aulas] }));
     setFeito(true);
-    window.setTimeout(() => rolarAte(fim.current, 120), 60);
+    acompanhar(fim.current, 96);
   };
   return (
     <div className="p-app">

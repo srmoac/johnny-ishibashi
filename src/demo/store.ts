@@ -1,4 +1,5 @@
 // Dados da versão de teste: tudo fictício, guardado só no aparelho de quem testa.
+import { distancia, Lugar, rotulo } from '@/demo/lugar';
 export type Lang = 'PT' | 'EN' | 'JP';
 export type Txt = [pt: string, en: string, jp: string];
 export const tx = (t: Txt, l: Lang) => t[l === 'PT' ? 0 : l === 'EN' ? 1 : 2];
@@ -12,7 +13,7 @@ export type Verba = 'a' | 'b' | 'c' | 'ns';
 export interface Pedido {
   id: string; criado: number; lang: Lang; exemplo?: boolean;
   tipo: Tipo; nome: string; empresa: string; fases: string[]; material: string[];
-  ini: string; fim: string; dias: number; cidade: string; horas: Horas; flex: string;
+  ini: string; fim: string; dias: number; cidade: string; lugar?: Lugar; horas: Horas; flex: string;
   idiomas: string[]; formato: string[]; quem: string[];
   verba: Verba; decide: string;
   contato: string; email: string; whats: string; indicacao: string;
@@ -77,10 +78,11 @@ export const maisDias = (n: number) => { const d = new Date(Date.now() + n * 864
 const FH: Record<Horas, number> = { h4: 0.8, h6: 1, h8: 1.25, ns: 1 };
 const fi = (n: number) => 1 + 0.2 * (Math.max(2, n) - 2);
 const arred = (n: number) => Math.round(n / 100) * 100;
-export const fora = (cidade: string) => !/s[aã]o paulo|サンパウロ/i.test(cidade);
+export const cidadeL = (p: Pick<Pedido, 'cidade' | 'lugar'>, l: Lang) => (p.lugar ? rotulo(p.lugar, l) : p.cidade);
+// Fora do Brasil, passagem e hospedagem não entram na conta: ficam com a produção.
 export interface Sugestao { faixa: [number, number]; base: number; viagem: number; comparados: { t: Trabalho; rotulo: string }[]; confianca: string; pesou: string; certa: boolean }
 
-export function sugerir(e: Estado, p: Pick<Pedido, 'tipo' | 'idiomas' | 'dias' | 'horas' | 'cidade'>): Sugestao {
+export function sugerir(e: Estado, p: Pick<Pedido, 'tipo' | 'idiomas' | 'dias' | 'horas' | 'cidade' | 'lugar'>): Sugestao {
   const tipo = p.tipo === 'outro' ? 'show' : p.tipo;
   const nI = p.idiomas.length;
   // Valor de um dia padrão em cada trabalho antigo, sem viagem, e quanto ele se parece com o pedido.
@@ -91,7 +93,7 @@ export function sugerir(e: Estado, p: Pick<Pedido, 'tipo' | 'idiomas' | 'dias' |
   }).sort((a, b) => b.peso - a.peso);
   const soma = l.reduce((s, x) => s + x.peso, 0);
   const base = soma ? l.reduce((s, x) => s + x.dia * x.peso, 0) / soma : 1000;
-  const viagem = fora(p.cidade) ? e.viagem : 0;
+  const viagem = distancia(p) === 'brasil' ? e.viagem : 0;
   const v = base * p.dias * FH[p.horas] * fi(nI) + viagem;
   const folga = l.length >= 3 ? 0.08 : 0.15;
   const pesou = [`${p.dias} ${p.dias === 1 ? 'dia' : 'dias'}`, `${nI} ${nI === 1 ? 'idioma' : 'idiomas'}`, nomes(HORAS, [p.horas]).toLowerCase() + ' por dia'];
@@ -130,10 +132,11 @@ export function montar(e: Estado, p: Pedido, total: number): Proposta {
   return { total, estudo, sinal: Math.min(total, Math.max(estudo, Math.round((total * e.sinal) / 100))) };
 }
 export function textoProposta(p: Pedido, total: number, dias: number): string {
+  const f = distancia(p) === 'exterior' ? [' Passagem e hospedagem ficam por conta da produção.', ' Flights and accommodation are covered by the production.', '渡航費と宿泊費は制作側のご負担となります。'] : ['', '', ''];
   return tx([
-    `${nome1(p)}, obrigado pelo convite. Posso fazer ${p.nome}, nas datas que você pediu, por ${dinheiro(total, 'PT')}. Abaixo estão o contrato e o sinal, que reserva a agenda. A proposta vale por ${dias} dias.`,
-    `${nome1(p)}, thank you for the invitation. I can take on ${p.nome}, on the dates you asked for, for ${dinheiro(total, 'EN')}. The contract and the deposit that reserves my schedule are below. This quote is valid for ${dias} days.`,
-    `${nome1(p)}様、ご依頼ありがとうございます。「${p.nome}」をご希望の日程で${dinheiro(total, 'JP')}にてお受けします。契約書と、日程を確保するための手付金は下記をご確認ください。お見積もりの有効期間は${dias}日間です。`,
+    `${nome1(p)}, obrigado pelo convite. Posso fazer ${p.nome}, nas datas que você pediu, por ${dinheiro(total, 'PT')}.${f[0]} Abaixo estão o contrato e o sinal, que reserva a agenda. A proposta vale por ${dias} dias.`,
+    `${nome1(p)}, thank you for the invitation. I can take on ${p.nome}, on the dates you asked for, for ${dinheiro(total, 'EN')}.${f[1]} The contract and the deposit that reserves my schedule are below. This quote is valid for ${dias} days.`,
+    `${nome1(p)}様、ご依頼ありがとうございます。「${p.nome}」をご希望の日程で${dinheiro(total, 'JP')}にてお受けします。${f[2]}契約書と、日程を確保するための手付金は下記をご確認ください。お見積もりの有効期間は${dias}日間です。`,
   ], p.lang);
 }
 export function textoFalta(p: Pedido, ks: string[]): string {
@@ -153,9 +156,9 @@ export function textoRecusa(p: Pedido, k: string): string {
 /* ---------- exemplos ---------- */
 export const exemplo = (tipo: Exclude<Tipo, 'outro'> = 'musical'): Omit<Pedido, 'id' | 'criado' | 'mexeu' | 'status' | 'lang'> => {
   const c = { flex: 'alguns', decide: 'mes', email: 'carla@exemplo.com', whats: '(11) 90000-0000' };
-  if (tipo === 'esporte') return { ...c, tipo, nome: 'Copa Litoral', empresa: 'Liga Exemplo', fases: ['jogo', 'coletiva'], material: ['cronograma'], ini: '2027-06-03', fim: '2027-06-09', dias: 7, cidade: 'Santos, SP', horas: 'h6', idiomas: ['pt', 'es', 'ja'], formato: ['consec'], quem: ['elenco', 'imprensa'], verba: 'b', contato: 'Renato Alves', indicacao: 'Um preparador físico' };
-  if (tipo === 'show') return { ...c, tipo, nome: 'Turnê de inverno', empresa: 'Norte Produções', fases: ['som', 'show'], material: ['cronograma'], ini: '2027-07-10', fim: '2027-07-22', dias: 6, cidade: 'Três cidades', horas: 'h8', idiomas: ['pt', 'en'], formato: ['consec'], quem: ['elenco', 'tecnica'], verba: 'b', contato: 'Júlia Prado', indicacao: 'Uma produtora' };
-  return { ...c, tipo, nome: 'Noite de Estreia', empresa: 'Aurora Produções', fases: ['ensaio', 'estreia'], material: ['roteiro', 'letras'], ini: '2027-04-12', fim: '2027-04-30', dias: 12, cidade: 'São Paulo, SP', horas: 'h6', idiomas: ['pt', 'en'], formato: ['simul', 'consec'], quem: ['direcao', 'elenco', 'imprensa'], verba: 'b', contato: 'Carla Menezes', indicacao: 'Um diretor musical' };
+  if (tipo === 'esporte') return { ...c, tipo, nome: 'Copa Litoral', empresa: 'Liga Exemplo', fases: ['jogo', 'coletiva'], material: ['cronograma'], ini: '2027-06-03', fim: '2027-06-09', dias: 7, cidade: 'Santos, SP', lugar: { n: ['Santos', 'Santos', 'サントス'], r: 'SP', c: 'BR' }, horas: 'h6', idiomas: ['pt', 'es', 'ja'], formato: ['consec'], quem: ['elenco', 'imprensa'], verba: 'b', contato: 'Renato Alves', indicacao: 'Um preparador físico' };
+  if (tipo === 'show') return { ...c, tipo, nome: 'Turnê de inverno', empresa: 'Norte Produções', fases: ['som', 'show'], material: ['cronograma'], ini: '2027-07-10', fim: '2027-07-22', dias: 6, cidade: 'Três cidades', lugar: undefined, horas: 'h8', idiomas: ['pt', 'en'], formato: ['consec'], quem: ['elenco', 'tecnica'], verba: 'b', contato: 'Júlia Prado', indicacao: 'Uma produtora' };
+  return { ...c, tipo, nome: 'Noite de Estreia', empresa: 'Aurora Produções', fases: ['ensaio', 'estreia'], material: ['roteiro', 'letras'], ini: '2027-04-12', fim: '2027-04-30', dias: 12, cidade: 'São Paulo, SP', lugar: { n: ['São Paulo', 'São Paulo', 'サンパウロ'], r: 'SP', c: 'BR' }, horas: 'h6', idiomas: ['pt', 'en'], formato: ['simul', 'consec'], quem: ['direcao', 'elenco', 'imprensa'], verba: 'b', contato: 'Carla Menezes', indicacao: 'Um diretor musical' };
 };
 
 export function inicial(): Estado {
@@ -171,10 +174,10 @@ export function inicial(): Estado {
     ],
     aulas: [],
     pedidos: [
-      { ...exemplo('musical'), nome: 'Cidade em Cena', contato: 'Bruno Lima', empresa: 'Produtora Exemplo', id: 'ex1', exemplo: true, criado: n - 2 * h, mexeu: n - 2 * h, lang: 'PT', status: 'novo', faixa: [10500, 12300] },
+      { ...exemplo('musical'), nome: 'Cidade em Cena', contato: 'Bruno Lima', email: 'bruno@exemplo.com', empresa: 'Produtora Exemplo', id: 'ex1', exemplo: true, criado: n - 2 * h, mexeu: n - 2 * h, lang: 'PT', status: 'novo', faixa: [10500, 12300] },
       { ...exemplo('esporte'), id: 'ex2', exemplo: true, criado: n - 26 * h, mexeu: n - 20 * h, lang: 'PT', status: 'falta', horas: 'ns', perguntas: ['horas', 'hotel'], msg: 'Renato, para eu mandar a proposta certa, falta saber: horas por dia, hospedagem.', lido: true },
       { ...exemplo('show'), id: 'ex3', exemplo: true, criado: n - 50 * h, mexeu: n - 48 * h, lang: 'PT', status: 'proposta', faixa: [8000, 9400], total: 8700, estudo: 0, sinal: 2610, validade: 7, msg: 'Júlia, obrigado pelo convite. Posso fazer Turnê de inverno, nas datas que você pediu, por R$ 8.700. Abaixo estão o contrato e o sinal, que reserva a agenda. A proposta vale por 7 dias.', lido: true },
-      { ...exemplo('show'), id: 'ex4', exemplo: true, tipo: 'outro', nome: 'Semana de Vendas', empresa: 'Empresa Exemplo', fases: [], material: [], ini: '2027-05-02', fim: '2027-05-02', dias: 1, cidade: 'Campinas, SP', contato: 'Paulo Dias', criado: n - 70 * h, mexeu: n - 70 * h, lang: 'PT', status: 'recusado', motivo: 'filtro', lido: true },
+      { ...exemplo('show'), id: 'ex4', exemplo: true, tipo: 'outro', nome: 'Semana de Vendas', empresa: 'Empresa Exemplo', fases: [], material: [], ini: '2027-05-02', fim: '2027-05-02', dias: 1, cidade: 'Campinas, SP', lugar: undefined, contato: 'Paulo Dias', criado: n - 70 * h, mexeu: n - 70 * h, lang: 'PT', status: 'recusado', motivo: 'filtro', lido: true },
     ],
   };
 }
@@ -214,6 +217,6 @@ export function criar(d: Omit<Pedido, 'id' | 'criado' | 'mexeu' | 'status'>, sta
 }
 export const aprender = (p: Pedido, valor: number, origem: 'correcao' | 'final') => mudar((e) => ({
   ...e,
-  trabalhos: [...e.trabalhos.filter((t) => t.id !== 'a-' + p.id), { id: 'a-' + p.id, nome: p.nome, tipo: p.tipo === 'outro' ? 'show' : p.tipo, dias: p.dias, idiomas: p.idiomas.length, horas: p.horas, viagem: fora(p.cidade), valor, origem }],
+  trabalhos: [...e.trabalhos.filter((t) => t.id !== 'a-' + p.id), { id: 'a-' + p.id, nome: p.nome, tipo: p.tipo === 'outro' ? 'show' : p.tipo, dias: p.dias, idiomas: p.idiomas.length, horas: p.horas, viagem: distancia(p) === 'brasil', valor, origem }],
 }));
 export const recomecar = () => mudar((e) => ({ ...inicial(), conta: e.conta }));

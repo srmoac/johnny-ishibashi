@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useLanguage } from '@/context/LanguageContext';
 import { assinar, estado, Estado, Op, Txt, tx, Lang } from '@/demo/store';
-import { Abre, Icone, Numero, Sigla } from '@/marca/Marca';
+import { nomeDe, onde, rotulo, simples, Lugar } from '@/demo/lugar';
+import { Abre, Icone, Numero, Sigla, tempo } from '@/marca/Marca';
 import type { NomeIcone } from '@/marca/icones';
 import { motion } from '@/lib/motion';
 
@@ -32,6 +33,23 @@ export function rolarAte(el: HTMLElement | null, folga = 88) {
   const y = el.getBoundingClientRect().top + window.scrollY - folga;
   if (motion.lenis) motion.lenis.scrollTo(y, { duration: 0.7, force: true });
   else window.scrollTo({ top: y, behavior: calmo() ? 'auto' : 'smooth' });
+}
+// Leva um bloco até o topo enquanto outros abrem e fecham: a cada quadro corrige a rolagem, então nada pula.
+export function acompanhar(el: HTMLElement | null, topo = 84, ms = 380) {
+  if (!el) return;
+  const t = tempo(ms) || 1, ini = performance.now(), de = el.getBoundingClientRect().top;
+  let vivo = true;
+  const larga = () => { vivo = false; };
+  const op = { passive: true, once: true } as const;
+  window.addEventListener('wheel', larga, op); window.addEventListener('touchstart', larga, op);
+  const quadro = (agora: number) => {
+    if (!vivo) return;
+    const p = Math.min(1, Math.max(0, (agora - ini) / t)), e = 1 - Math.pow(1 - p, 4);
+    const y = window.scrollY + el.getBoundingClientRect().top - (de + (topo - de) * e);
+    if (motion.lenis) motion.lenis.scrollTo(y, { immediate: true, force: true }); else window.scrollTo(0, y);
+    if (p < 1) requestAnimationFrame(quadro); else { window.removeEventListener('wheel', larga); window.removeEventListener('touchstart', larga); }
+  };
+  requestAnimationFrame(quadro);
 }
 const ouvirLargo = (q: string) => (f: () => void) => { const m = window.matchMedia(q); m.addEventListener('change', f); return () => m.removeEventListener('change', f); };
 const LARGO = '(min-width: 1080px)';
@@ -77,27 +95,55 @@ export function Grupo({ nome, dica, erro, children }: { nome: string; dica?: str
   return <div className="c-campo" role="group" aria-labelledby={id} data-erro={erro ? '' : undefined}><span className="c-nome" id={id}>{nome}</span>{dica && <small>{dica}</small>}{children}<Erro m={erro} /></div>;
 }
 
-const CIDADES = ['São Paulo, SP', 'Santos, SP', 'Campinas, SP', 'Rio de Janeiro, RJ', 'Belo Horizonte, MG', 'Curitiba, PR', 'Porto Alegre, RS', 'Brasília, DF', 'Salvador, BA', 'Recife, PE', 'Manaus, AM', 'Tóquio, Japão', 'Osaka, Japão', 'Três cidades'];
-const simples = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-export function Cidade({ nome, v, set, erro }: { nome: string; v: string; set: (v: string) => void; erro?: string }) {
+const L3 = (pt: string, en: string, jp: string, r: string, c: string): Lugar => ({ n: [pt, en, jp], r, c });
+const INICIO = [L3('São Paulo', 'São Paulo', 'サンパウロ', 'SP', 'BR'), L3('Rio de Janeiro', 'Rio de Janeiro', 'リオデジャネイロ', 'RJ', 'BR'), L3('Brasília', 'Brasília', 'ブラジリア', 'DF', 'BR'), L3('Tóquio', 'Tokyo', '東京', 'Tokyo', 'JP')];
+const achadas = new Map<string, Lugar[]>();
+// Qualquer cidade, distrito ou país. O que não estiver na lista pode ser escrito e aceito do mesmo jeito.
+export function Cidade({ nome, v, lugar, set, erro }: { nome: string; v: string; lugar?: Lugar; set: (v: string, lugar?: Lugar) => void; erro?: string }) {
   const id = useId();
+  const { l, t } = useT();
   const [foco, setFoco] = useState(false);
   const [i, setI] = useState(-1);
-  const l = CIDADES.filter((c) => simples(c).includes(simples(v.trim())) && c !== v).slice(0, 4);
-  const on = foco && l.length > 0;
-  const pegar = (c: string) => { set(c); setFoco(false); setI(-1); };
+  const [r, setR] = useState<{ q: string; l: Lugar[] }>({ q: '', l: INICIO });
+  const q = simples(v);
+  useEffect(() => { fetch('/api/cidades?q=').catch(nada); }, []);
+  useEffect(() => {
+    if (lugar) return;
+    const pronta = q ? achadas.get(l + q) : INICIO;
+    const c = new AbortController();
+    const i = window.setTimeout(async () => {
+      if (pronta) { setR({ q, l: pronta }); return; }
+      try {
+        const x: Lugar[] = await (await fetch(`/api/cidades?q=${encodeURIComponent(q)}&l=${l}`, { signal: c.signal })).json();
+        achadas.set(l + q, x);
+        setR({ q, l: x });
+      } catch { if (!c.signal.aborted) setR({ q, l: [] }); }
+    }, pronta ? 0 : 110);
+    return () => { window.clearTimeout(i); c.abort(); };
+  }, [q, l, lugar]);
+  const busca = r.q !== q && !lugar;
+  const livre = !busca && q.length > 1 && r.l.length === 0;
+  const n = r.l.length + (livre ? 1 : 0);
+  const on = foco && !lugar && n > 0;
+  const pegar = (c?: Lugar) => { if (c) set(rotulo(c, l), c); setFoco(false); setI(-1); };
   const tecla = (k: React.KeyboardEvent) => {
-    if (k.key === 'ArrowDown') { k.preventDefault(); setFoco(true); setI((a) => Math.min(l.length - 1, a + 1)); }
+    if (k.key === 'ArrowDown') { k.preventDefault(); setFoco(true); setI((a) => Math.min(n - 1, a + 1)); }
     if (k.key === 'ArrowUp') { k.preventDefault(); setI((a) => Math.max(-1, a - 1)); }
-    if (k.key === 'Enter' && on && l[i]) { k.preventDefault(); pegar(l[i]); }
+    if (k.key === 'Enter' && on) { k.preventDefault(); pegar(r.l[Math.max(0, i)]); }
     if (k.key === 'Escape') setFoco(false);
   };
+  // Saiu do campo com o nome certo escrito: completa com o estado e o país.
+  const sair = () => { setFoco(false); const c = r.l[0]; if (!lugar && c && !busca && q && [...c.n, rotulo(c, l)].some((x) => simples(x) === q)) pegar(c); };
   return (
     <div className="c-campo c-cidade" data-erro={erro ? '' : undefined}>
       <label htmlFor={id}>{nome}</label>
-      <div className="c-caixa"><Icone n="lugar" s={20} /><input id={id} type="text" value={v} autoComplete="off" role="combobox" aria-expanded={on} aria-controls={id + 'l'} aria-autocomplete="list" aria-activedescendant={on && i >= 0 ? `${id}-${i}` : undefined} aria-invalid={erro ? true : undefined}
-        onFocus={() => setFoco(true)} onBlur={() => setFoco(false)} onKeyDown={tecla} onChange={(x) => { set(x.target.value); setFoco(true); setI(-1); }} /></div>
-      <ul id={id + 'l'} role="listbox" data-on={on ? '' : undefined}>{l.map((c, n) => <li key={c} id={`${id}-${n}`} role="option" aria-selected={n === i} onPointerDown={(x) => { x.preventDefault(); pegar(c); }}>{c}</li>)}</ul>
+      <div className="c-caixa" data-busca={busca && foco ? '' : undefined}><Icone n="lugar" s={20} /><input id={id} type="text" value={v} placeholder={t('Cidade, distrito ou país', 'City, district or country', '都市・地区・国')} autoComplete="off" autoCorrect="off" spellCheck={false} role="combobox" aria-expanded={on} aria-controls={id + 'l'} aria-autocomplete="list" aria-activedescendant={on && i >= 0 ? `${id}-${i}` : undefined} aria-invalid={erro ? true : undefined}
+        onFocus={() => setFoco(true)} onBlur={sair} onKeyDown={tecla} onChange={(x) => { set(x.target.value); setFoco(true); setI(-1); }} />
+        {lugar && <i className="c-achou"><Icone n="ok" s={18} /></i>}</div>
+      <ul id={id + 'l'} role="listbox" aria-label={nome} data-on={on ? '' : undefined}>
+        {r.l.map((c, k) => <li key={rotulo(c, 'PT') + c.r} id={`${id}-${k}`} role="option" aria-selected={k === i} onPointerDown={(x) => x.preventDefault()} onClick={() => pegar(c)}><b>{nomeDe(c, l)}</b><small>{onde(c, l)}</small></li>)}
+        {livre && <li id={`${id}-0`} role="option" aria-selected={i === 0} onPointerDown={(x) => x.preventDefault()} onClick={() => setFoco(false)}><b>{t(`Usar “${v.trim()}”`, `Use “${v.trim()}”`, `「${v.trim()}」を使う`)}</b><small>{t('Não está na lista. O Johnny confirma.', 'Not on the list. Johnny will confirm.', '一覧にありません。ジョニーが確認します。')}</small></li>}
+      </ul>
       <Erro m={erro} />
     </div>
   );
@@ -200,30 +246,32 @@ export function Calendario({ ini, fim, set, um, livre }: { ini: string; fim: str
   useEffect(() => { if (focar.current) { focar.current = false; caixa.current?.querySelector<HTMLElement>(`[data-dia="${foco}"]`)?.focus(); } }, [foco, mes]);
   const primeiro = mes.getFullYear() === new Date().getFullYear() && mes.getMonth() === new Date().getMonth();
 
+  // O mês que saiu, desenhado por trás, termina de sair enquanto o novo entra.
+  const Saiu = (m: Date) => { const x = new Date(m.getFullYear(), m.getMonth() - lado, 1); return <div className="k-dias k-sai" key={'s' + isoDe(x)} data-lado={lado} aria-hidden="true">{Array.from({ length: new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate() }, (_, i) => <span key={i} style={i === 0 ? { gridColumnStart: x.getDay() + 1 } : undefined}>{i + 1}</span>)}</div>; };
   const Mes = (m: Date, segundo?: boolean) => {
     const vazios = m.getDay(), total = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
     const focoAqui = foco.startsWith(isoDe(m).slice(0, 7)) ? foco : '';
     return (
       <div className="k-mes" data-2={segundo ? '' : undefined}>
-        <b aria-live={segundo ? undefined : 'polite'}>{tituloMes(m, l)}</b>
+        <b aria-live={segundo ? undefined : 'polite'}><span key={isoDe(m)} data-lado={lado}>{tituloMes(m, l)}</span></b>
         <div className="k-sem" aria-hidden="true">{SEMANA[l].map((s, i) => <span key={i}>{s}</span>)}</div>
-        <div className="k-dias" key={isoDe(m)} data-lado={lado}>
+        <div className="k-folha">{lado !== 0 && Saiu(m)}<div className="k-dias" key={isoDe(m)} data-lado={lado}>
           {Array.from({ length: total }, (_, i) => {
             const s = isoDe(new Date(m.getFullYear(), m.getMonth(), i + 1)), off = !pode(s);
             const a = s === ini, b = s === ate && ate !== ini, meio = !!ini && !!ate && s > ini && s < ate;
             return (
-              <button key={s} type="button" data-dia={s} disabled={off} tabIndex={s === focoAqui || (!focoAqui && !off && (i === 0 || s === hoje)) ? 0 : -1} style={i === 0 ? { gridColumnStart: vazios + 1 } : undefined}
+              <button key={s} type="button" data-dia={s} disabled={off} tabIndex={s === focoAqui || (!focoAqui && !off && (i === 0 || s === hoje)) ? 0 : -1} style={{ gridColumnStart: i === 0 ? vazios + 1 : undefined, '--d': ini && s > ini ? Math.min(24, Math.round((Date.parse(s) - Date.parse(ini)) / 864e5)) : 0 } as React.CSSProperties}
                 data-a={a ? '' : undefined} data-b={b ? '' : undefined} data-faixa={meio || (a && !!ate && ate !== ini) || b ? '' : undefined} data-hoje={s === hoje ? '' : undefined} data-livre={livre && !off ? '' : undefined}
                 aria-label={`${diaLongo(s, l)}${a ? t(', início', ', start', '、開始') : b && fim ? t(', fim', ', end', '、終了') : ''}`} aria-pressed={a || (b && !!fim)}
                 onClick={() => tocar(s)} onPointerEnter={(x) => { if (x.pointerType === 'mouse' && ini && !fim) setSobre(s); }}><span>{i + 1}</span></button>
             );
           })}
-        </div>
+        </div></div>
       </div>
     );
   };
   return (
-    <div className="k-cal" ref={caixa} onKeyDown={tecla} onPointerLeave={() => setSobre('')} role="group" aria-label={t('Calendário', 'Calendar', 'カレンダー')}>
+    <div className="k-cal" ref={caixa} data-certo={fim ? '' : undefined} onKeyDown={tecla} onPointerLeave={() => setSobre('')} role="group" aria-label={t('Calendário', 'Calendar', 'カレンダー')}>
       <div className="k-nav">
         <button type="button" disabled={primeiro} onClick={() => anda(-1)} aria-label={t('Mês anterior', 'Previous month', '前の月')}><Icone n="volta" s={20} /></button>
         <button type="button" onClick={() => anda(1)} aria-label={t('Próximo mês', 'Next month', '次の月')}><Icone n="seta" s={20} /></button>
@@ -237,12 +285,13 @@ export function Calendario({ ini, fim, set, um, livre }: { ini: string; fim: str
 /* ---------- régua de valor ---------- */
 export function Regua({ v, set, faixa, min, max }: { v: number; set: (n: number) => void; faixa: [number, number]; min: number; max: number }) {
   const trilho = useRef<HTMLDivElement>(null);
+  const [arrasta, setArrasta] = useState(false);
   const pc = (n: number) => `${Math.min(100, Math.max(0, ((n - min) / (max - min)) * 100))}%`;
   const mover = (x: number) => { const r = trilho.current!.getBoundingClientRect(); set(Math.round((min + Math.min(1, Math.max(0, (x - r.left) / r.width)) * (max - min)) / 100) * 100); };
   return (
-    <div className="g-regua" ref={trilho} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); mover(e.clientX); }} onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) mover(e.clientX); }}>
+    <div className="g-regua" ref={trilho} data-arrasta={arrasta ? '' : undefined} onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); mover(e.clientX); }} onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) { setArrasta(true); mover(e.clientX); } }} onLostPointerCapture={() => setArrasta(false)}>
       <i className="g-faixa" style={{ left: pc(faixa[0]), right: `calc(100% - ${pc(faixa[1])})` }} />
-      <div className="g-pino" role="slider" tabIndex={0} aria-label="Valor da proposta" aria-valuemin={min} aria-valuemax={max} aria-valuenow={v} style={{ left: pc(v) }}
+      <div className="g-pino" role="slider" tabIndex={0} aria-label="Valor da proposta" aria-valuemin={min} aria-valuemax={max} aria-valuenow={v} style={{ '--p': parseFloat(pc(v)) } as React.CSSProperties}
         onKeyDown={(k) => { const d = { ArrowRight: 100, ArrowUp: 100, ArrowLeft: -100, ArrowDown: -100, PageUp: 1000, PageDown: -1000 }[k.key]; if (d) { k.preventDefault(); set(Math.min(max, Math.max(min, v + d))); } }} />
     </div>
   );
