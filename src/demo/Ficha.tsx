@@ -6,15 +6,16 @@ import { Pedido } from '@/demo/store';
 import { T3 } from '@/demo/ui';
 import { Ponte } from '@/marca/Marca';
 
+// O que falta fazer em cada uma das cinco pedras.
 export const ETAPAS = (t: T3) => [
-  t('Pedido feito', 'Request made', '依頼内容'), t('Valor aceito', 'Price accepted', '金額に同意'), t('Johnny aprova', 'Johnny approves', 'ジョニーの承認'),
-  t('Contrato e sinal', 'Contract and deposit', '契約と手付金'), t('Data reservada', 'Date reserved', '日程確定'),
+  t('Conte o projeto', 'Describe the project', '内容の入力'), t('Confira o valor', 'Check the price', '金額の確認'), t('Esperando o Johnny', 'Waiting for Johnny', 'ジョニーの承認待ち'),
+  t('Contrato', 'Contract', '契約'), t('Sinal', 'Deposit', '手付金'),
 ];
-export const pedras = (p: Pedido) => ({ novo: p.faixa ? 2 : 1, falta: p.faixa ? 2 : 1, recusado: 0, desistiu: 0, proposta: 3, reservado: 5, encerrado: 5 })[p.status];
+export const pedras = (p: Pedido) => ({ novo: p.faixa ? 2 : 1, falta: p.faixa ? 2 : 1, recusado: 0, desistiu: 0, proposta: p.aceite ? 4 : 3, reservado: 5, encerrado: 5 })[p.status];
 
 export default function Ficha({ feitas, atual, titulo, linhas, t, children }: { feitas: number; atual?: boolean; titulo: string; linhas: [string, React.ReactNode][]; t: T3; children?: React.ReactNode }) {
   const e = ETAPAS(t);
-  const agora = feitas >= 5 ? t('Ponte pronta', 'Bridge complete', '橋が完成しました') : atual === false ? t('Pedido encerrado', 'Request closed', '依頼終了') : `${feitas + 1}/5 · ${e[feitas]}`;
+  const agora = feitas >= 5 ? t('Data reservada', 'Date reserved', '日程が確定しました') : atual === false ? t('Pedido encerrado', 'Request closed', '依頼終了') : `${feitas + 1} ${t('de', 'of', '/')} 5: ${e[feitas]}`;
   return (
     <aside className="p-ficha">
       <Ponte escuro feitas={feitas} atual={atual} rotulo={agora} />

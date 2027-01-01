@@ -168,3 +168,7 @@ html[data-duo] .d-troca { display: none; } html[data-duo] { scrollbar-width: non
 /* movimento reduzido: nada anda, só muda de cor e de opacidade (?calmo=1 permite conferir) */
 html[data-calmo] *, html[data-calmo] *::before, html[data-calmo] *::after { animation: none !important; transition-property: color, background-color, border-color, box-shadow, opacity !important; transition-duration: 120ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
 html[data-calmo] :is([data-r], .mask .w > span, .tl-it, .spec li, .gi, .lk) { opacity: 1 !important; transform: none !important; }
+
+.d-top > button.d-sair { order: -1; margin: 0 -2px 0 -11px; } .d-top:has(> button.d-sair) { justify-content: flex-start; }
+/* barra de rolagem da casa */
+html { scrollbar-width: thin; scrollbar-color: #93A59A transparent; }

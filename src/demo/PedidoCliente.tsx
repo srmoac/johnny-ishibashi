@@ -84,7 +84,7 @@ function Corpo({ p, t, l, aceite, setAceite }: { p: Pedido; t: T3; l: 'PT' | 'EN
         </ol>
         <p className="d-nota">{t('O contrato de verdade passa por um advogado antes de valer.', 'The real contract will be reviewed by a lawyer first.', '実際の契約書は弁護士の確認後に使用します。')}</p>
         <Aceite on={aceite} set={(b) => { setAceite(b); if (b) { mudarPedido(p.id, { aceite: Date.now() }); window.setTimeout(() => rolarAte(pagar.current, 150), 300); } }}>{t('Li e aceito o contrato (simulação, sem validade)', 'I have read and accept the contract (simulation, not binding)', '契約書を読み、同意します（テスト用・法的効力なし）')}</Aceite>
-        <div ref={pagar}><Abre on={aceite}><Pagar valor={dinheiro(sinal, l)} onPago={() => mudarPedido(p.id, { status: 'reservado', lido: false })} /></Abre></div>
+        <div ref={pagar}><Abre on={aceite}><Pagar valor={dinheiro(sinal, l)} onPago={() => { mudarPedido(p.id, { status: 'reservado', lido: false }); rolarAte(document.querySelector('.p-dupla'), 64); }} /></Abre></div>
         <button type="button" className="b-texto" onClick={() => mudarPedido(p.id, { status: 'desistiu' })}><span>{t('Não quero seguir', 'I do not want to go ahead', '見送る')}</span></button>
       </>
     );
