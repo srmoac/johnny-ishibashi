@@ -321,7 +321,7 @@ const Aulas = ({ e }: { e: Estado }) => (
 /* ---------- ajustes ---------- */
 function Ajustes({ e, avisos }: { e: Estado; avisos: boolean }) {
   const [ok, setOk] = useState(false);
-  const frase = `Oi! Para eu te responder mais rápido, conta aqui o que você precisa. O valor aparece na hora: ${typeof window === 'undefined' ? '' : window.location.origin}/pedir`;
+  const frase = `Oi! Para eu te responder mais rápido, conta aqui o que você precisa. ${e.faixaNaHora ? 'O valor aparece na hora' : 'Leva dois minutos'}: ${typeof window === 'undefined' ? '' : window.location.origin}/pedir`;
   const av = useRef<HTMLDivElement>(null);
   useEffect(() => { if (avisos) window.setTimeout(() => rolarAte(av.current, 90), 200); }, [avisos]);
   return (

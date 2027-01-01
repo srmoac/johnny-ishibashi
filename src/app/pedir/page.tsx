@@ -2,6 +2,7 @@
 
 // Pedido em uma página só: três blocos que se fecham em resumo, e o valor aparece no fim.
 import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { criar, DECIDE, dinheiro, exemplo, faixaTxt, FASES, FLEX, FORMATO, fora, HORAS, Horas, IDIOMAS, nomes, Op, periodoL, QUEM, sugerir, temEstudo, Tipo, TIPOS, tx, VERBA, Verba, Pedido } from '@/demo/store';
 import { Botao, Calendario, Campo, Cidade, Contador, diaLongo, Erro, Grupo, Mais, Marcas, rolarAte, Topo, Trilho, useEstado, useT } from '@/demo/ui';
@@ -60,6 +61,7 @@ export default function Pedir() {
   const preencher = () => { set(exemplo(f.tipo === 'outro' ? 'musical' : f.tipo)); abrir(2); };
 
   const aceita = !e || e.aceita[f.tipo];
+  const comValor = e?.faixaNaHora !== false;
   const total = f.ini && f.fim ? Math.round((Date.parse(f.fim) - Date.parse(f.ini)) / 864e5) + 1 : 1;
   const s = e && n === 3 ? sugerir(e, f) : null;
   const mostra = !!(e?.faixaNaHora && s?.certa);
@@ -90,7 +92,7 @@ export default function Pedir() {
       <Topo titulo="Johnny Ishibashi" sair={t('Fechar', 'Close', '閉じる')} href="/" />
       <div className="p-dupla" data-valor={n === 3 ? '' : undefined}>
         <div className="p-form">
-          <h1 className="d-h1">{t('Conte o projeto e veja o valor na hora.', 'Describe the project and see the price right away.', '内容を入力すると、すぐに料金の目安がわかります。')}</h1>
+          <h1 className="d-h1">{comValor ? t('Conte o projeto e veja o valor na hora.', 'Describe the project and see the price right away.', '内容を入力すると、すぐに料金の目安がわかります。') : t('Conte o projeto. O Johnny responde com o valor.', 'Describe the project. Johnny replies with the price.', '内容をお知らせください。ジョニーが料金をお伝えします。')}</h1>
           <button type="button" className="p-exemplo" onClick={preencher}><Icone n="edita" s={18} />{t('Preencher com um exemplo', 'Fill with an example', '例を入力する')}</button>
 
           {Bloco(0, <>
@@ -104,6 +106,7 @@ export default function Pedir() {
               {FASES[f.tipo].length > 0 && <Grupo nome={t('O que vai acontecer?', 'What will happen?', '内容')}><Marcas varios ops={FASES[f.tipo]} v={f.fases} set={(v) => set({ fases: v })} /></Grupo>}
               <Campo nome={t('Quem está produzindo', 'Who is producing it', '主催・制作')} v={f.empresa} set={(v) => set({ empresa: v })} />
             </>)}
+            <p className="d-nota">{t('Procura aulas?', 'Looking for lessons?', 'レッスンをご希望ですか？')} <Link href="/aulas/marcar">{t('Marque a primeira conversa', 'Book the first conversation', '最初の面談を予約する')}</Link>. {t('Já é cliente? Continue falando direto com o Johnny.', 'Already a client? Keep talking directly to Johnny.', '既存のお客様は、これまで通りジョニーに直接ご連絡ください。')}</p>
           </>, t('Seguir para as datas', 'Go to the dates', '日程へ進む'))}
 
           {Bloco(1, <>
@@ -130,7 +133,7 @@ export default function Pedir() {
               <Grupo nome={t('Quando vocês decidem?', 'When will you decide?', 'いつ決定しますか')}><Trilho ops={DECIDE} v={f.decide} set={(v) => set({ decide: v })} /></Grupo>
               <Campo nome={t('Quem indicou o Johnny?', 'Who recommended Johnny?', 'ご紹介者')} v={f.indicacao} set={(v) => set({ indicacao: v })} />
             </>)}
-          </>, t('Ver o valor', 'See the price', '料金の目安を見る'))}
+          </>, comValor ? t('Ver o valor', 'See the price', '料金の目安を見る') : t('Conferir e enviar', 'Review and send', '確認して送信'))}
         </div>
 
         <div className="p-lado" ref={(el) => { blocos.current[3] = el; }}>
