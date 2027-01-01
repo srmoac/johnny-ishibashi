@@ -93,7 +93,7 @@ export function Pagar({ valor, rotulo, onPago, extra }: { valor: string; rotulo:
   return (
     <>
       <div className="d-pix">
-        {m === 'pix' ? <div className="d-qr" aria-hidden="true">{Array.from({ length: 121 }, (_, i) => <i key={i} data-on={(i * 7 + (i % 11) * 5 + ((i / 11) | 0) * 3) % 5 < 2 ? '' : undefined} />)}<b>{t('TESTE', 'TEST', 'テスト')}</b></div> : null}
+        {m === 'pix' ? <div className="d-qr" aria-hidden="true">{Array.from({ length: 121 }, (_, i) => <i key={i} data-on={(i * i * 31 + i * 17 + 5) % 97 < 46 ? '' : undefined} />)}<b>{t('TESTE', 'TEST', 'テスト')}</b></div> : null}
         <strong>{valor}</strong>
         <p>{m === 'pix' ? t('Aqui aparece o código Pix de verdade. Nesta versão ele é só um desenho.', 'The real Pix code appears here. In this version it is only a drawing.', 'ここに本物のPixコードが表示されます。このテスト版では見本の画像です。') : t('Aqui abre a página segura do banco para digitar o cartão. Nesta versão não há nada para digitar.', 'The bank’s secure page opens here for the card details. In this version there is nothing to type.', 'ここで銀行の安全なページが開き、カード情報を入力します。このテスト版では入力は不要です。')}</p>
       </div>

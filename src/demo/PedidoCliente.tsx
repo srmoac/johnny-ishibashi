@@ -58,7 +58,7 @@ function Corpo({ p, estudo, t, l }: { p: Pedido; estudo: number; t: (a: string, 
     <Tela tag={t('Estudo do projeto', 'Project study', '事前準備')} titulo={t('Agora o Johnny estuda.', 'Now Johnny studies it.', '資料を事前に準備します')}>
       <Linhas l={[[t('Projeto', 'Project', 'プロジェクト'), p.nome], [t('Ele lê', 'He reads', '確認資料'), nomes(MATERIAL, p.material.filter((m) => m !== 'cronograma'), l)], [t('Você recebe', 'You receive', 'お渡しするもの'), t('Proposta detalhada', 'Detailed quote', '詳しいお見積もり')], [t('Valor fixo', 'Fixed price', '固定料金'), dinheiro(estudo, l)]]} />
       <Pagar valor={dinheiro(estudo, l)} rotulo={t('Pagar estudo', 'Pay for the study', '準備費を支払う')} onPago={() => mudarPedido(p.id, { status: 'estudo', estudo, lido: false })}
-        extra={<p className="d-nota">{t('Se você fechar, este valor é descontado do total. A regra de desistência aparece antes de pagar.', 'If you go ahead, this amount is deducted from the total. Cancellation rules are shown before you pay.', 'ご依頼が決まった場合、この金額は総額から差し引かれます。キャンセル規定は支払い前に表示されます。')}</p>} />
+        extra={<p className="d-nota">{t('Se você fechar, este valor é descontado do total. Depois que a proposta é entregue, ele não é devolvido.', 'If you go ahead, this amount is deducted from the total. Once the quote is delivered, it is not refunded.', 'ご依頼が決まった場合、この金額は総額から差し引かれます。お見積もりの提出後は返金されません。')}</p>} />
     </Tela>
   );
   if (p.status === 'faixa' && p.faixa) return (

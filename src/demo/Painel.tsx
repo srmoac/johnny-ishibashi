@@ -39,7 +39,7 @@ export default function Painel() {
   if (a === 'aviso' || a === 'bloqueado') return <Bloqueada id={a === 'aviso' ? b : novo ?? ''} />;
   if (!e.conta) return <Entrar />;
   const p = a === 'p' ? e.pedidos.find((x) => x.id === b) : undefined;
-  const faixa = novo !== b ? e.pedidos.find((x) => x.id === novo) : undefined;
+  const faixa = novo !== b || c ? e.pedidos.find((x) => x.id === novo) : undefined;
   return (
     <div className="d-app">
       <Topo titulo="Pedidos" acao={a ? 'Voltar' : undefined} onAcao={() => ir(c && p ? `/p/${b}` : '/')} />
@@ -118,7 +118,7 @@ const Menu = () => (
 function UmPedido({ e, p, v }: { e: Estado; p: Pedido; v?: string }) {
   const s = sugerir(e, p);
   const g = selo(e, p);
-  useEffect(() => { if (!p.lido) mudarPedido(p.id, { lido: true, mexeu: p.mexeu }); }, [p.id, p.lido, p.mexeu]);
+  useEffect(() => { if (!v && !p.lido) mudarPedido(p.id, { lido: true, mexeu: p.mexeu }); }, [v, p.id, p.lido, p.mexeu]);
   const ok = (x: Partial<Pedido>) => { mudarPedido(p.id, x); ir(`/p/${p.id}/ok`); };
 
   if (v === 'faixa') return <MandarFaixa p={p} s={s.faixa} ok={ok} />;
