@@ -141,3 +141,6 @@
 .ji .n-m button.ml { font: 700 27px/1.2 var(--serif); padding: 14px 0; display: flex; justify-content: space-between; align-items: center; color: var(--ink); } .ji .n-m button.ml .n-seta { width: 20px; height: 20px; } .ji .n-m button.ml[aria-expanded=true] { color: var(--g); }
 /* algarismos alinhados pela altura, em tudo que é novo */
 :is(.p-app, .j-app, .j-lock, .j-entrar, .g-guia, .s-sec) * { font-variant-numeric: lining-nums !important; } .j-dir b, .j-barras em, .j-valor input, .m-num, .m-num * { font-variant-numeric: lining-nums tabular-nums !important; }
+
+/* espaço no fim para qualquer etapa aberta poder encostar no cabeçalho, sem cortar o título da anterior */
+@media (max-width: 999px) { .p-dupla:not(.p-vivo, .p-fixa) { padding-bottom: 32dvh; } }

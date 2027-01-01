@@ -106,6 +106,9 @@ export function Cidade({ nome, v, lugar, set, erro }: { nome: string; v: string;
   const [i, setI] = useState(-1);
   const [r, setR] = useState<{ q: string; l: Lugar[] }>({ q: '', l: INICIO });
   const q = simples(v);
+  const caixa = useRef<HTMLDivElement>(null);
+  // No celular o teclado cobre metade da tela: o campo sobe para a lista caber.
+  const focar = () => { setFoco(true); const b = caixa.current!.getBoundingClientRect().bottom; if (b > window.innerHeight * 0.45) acompanhar(caixa.current, 84, 320); };
   useEffect(() => { fetch('/api/cidades?q=').catch(nada); }, []);
   useEffect(() => {
     if (lugar) return;
@@ -135,10 +138,10 @@ export function Cidade({ nome, v, lugar, set, erro }: { nome: string; v: string;
   // Saiu do campo com o nome certo escrito: completa com o estado e o país.
   const sair = () => { setFoco(false); const c = r.l[0]; if (!lugar && c && !busca && q && [...c.n, rotulo(c, l)].some((x) => simples(x) === q)) pegar(c); };
   return (
-    <div className="c-campo c-cidade" data-erro={erro ? '' : undefined}>
+    <div className="c-campo c-cidade" ref={caixa} data-erro={erro ? '' : undefined}>
       <label htmlFor={id}>{nome}</label>
       <div className="c-caixa" data-busca={busca && foco ? '' : undefined}><Icone n="lugar" s={20} /><input id={id} type="text" value={v} placeholder={t('Cidade, distrito ou país', 'City, district or country', '都市・地区・国')} autoComplete="off" autoCorrect="off" spellCheck={false} role="combobox" aria-expanded={on} aria-controls={id + 'l'} aria-autocomplete="list" aria-activedescendant={on && i >= 0 ? `${id}-${i}` : undefined} aria-invalid={erro ? true : undefined}
-        onFocus={() => setFoco(true)} onBlur={sair} onKeyDown={tecla} onChange={(x) => { set(x.target.value); setFoco(true); setI(-1); }} />
+        onFocus={focar} onBlur={sair} onKeyDown={tecla} onChange={(x) => { set(x.target.value); setFoco(true); setI(-1); }} />
         {lugar && <i className="c-achou"><Icone n="ok" s={18} /></i>}</div>
       <ul id={id + 'l'} role="listbox" aria-label={nome} data-on={on ? '' : undefined}>
         {r.l.map((c, k) => <li key={rotulo(c, 'PT') + c.r} id={`${id}-${k}`} role="option" aria-selected={k === i} onPointerDown={(x) => x.preventDefault()} onClick={() => pegar(c)}><b>{nomeDe(c, l)}</b><small>{onde(c, l)}</small></li>)}
