@@ -53,7 +53,7 @@
 /* abre e fecha */
 .m-abre { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 260ms var(--folha); }
 .m-abre > div { overflow: hidden; margin-inline: -5px; padding-inline: 5px; opacity: 0; visibility: hidden; transition: opacity 240ms var(--sai), visibility 0s 260ms; }
-.m-abre[data-on] { grid-template-rows: 1fr; transition-duration: 380ms; } .m-abre[data-on] > div { opacity: 1; visibility: visible; overflow: visible; transition: opacity 200ms ease; animation: mCorta 400ms; } @keyframes mCorta { from, to { overflow: hidden; } }
+.m-abre[data-on] { grid-template-rows: 1fr; transition-duration: 380ms; } .m-abre[data-on] > div { opacity: 1; visibility: inherit; overflow: visible; transition: opacity 200ms ease; animation: mCorta 400ms; } @keyframes mCorta { from, to { overflow: hidden; } }
 
 /* troca de estado: o antigo sai em 150 ms, o novo entra em partes */
 .m-troca > * { animation: mEntra 340ms var(--sai) backwards; } .m-troca > :nth-child(2) { animation-delay: 50ms; } .m-troca > :nth-child(3) { animation-delay: 95ms; } .m-troca > :nth-child(4) { animation-delay: 135ms; } .m-troca > :nth-child(n+5) { animation-delay: 170ms; }
@@ -63,7 +63,7 @@
 .ji :is(.b-cheio, .b-linha, .b-claro) { display: inline-flex; align-items: stretch; min-height: 54px; padding: 0; border: 0; position: relative; isolation: isolate; overflow: hidden; font: 600 16px/1.2 var(--sans); text-align: left; cursor: pointer; transition: transform var(--t1) var(--sai); -webkit-tap-highlight-color: transparent; user-select: none; max-width: 100%; }
 .ji :is(.b-cheio, .b-linha, .b-claro) > span { display: flex; align-items: center; padding: 10px 24px; flex: 1; }
 .ji :is(.b-cheio, .b-linha, .b-claro) > i { width: 54px; display: grid; place-items: center; flex: none; position: relative; }
-.ji :is(.b-cheio, .b-linha, .b-claro)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #0F6A3A; clip-path: inset(0 0 0 calc(100% - 54px)); transition: clip-path 420ms var(--folha), background var(--t2); }
+.ji :is(.b-cheio, .b-linha, .b-claro)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #0F6A3A; clip-path: inset(0 0 0 calc(100% - var(--ib, 54px))); transition: clip-path 420ms var(--folha), background var(--t2); }
 .ji :is(.b-cheio, .b-linha, .b-claro):active { transform: scale(.97); }
 .ji .b-cheio { background: var(--g); color: #fff; }
 .ji .b-linha { color: var(--ink); background: #fff; box-shadow: inset 0 0 0 1px var(--ink); transition: transform var(--t1) var(--sai), color var(--t2); } .ji .b-linha::before { background: var(--musgo); inset: 1px; }

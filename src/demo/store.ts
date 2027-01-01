@@ -64,7 +64,7 @@ export const MOTIVOS: Op[] = [
 export const nomes = (ops: Op[], ks: string[], l: Lang = 'PT') => ks.map((k) => ops.find((o) => o.k === k)).filter((o): o is Op => !!o).map((o) => tx(o.l, l)).join(', ') || '–';
 
 /* ---------- formatos ---------- */
-export const rs = (n: number) => 'R$ ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+export const rs = (n: number) => 'R$\u00a0' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 export const faixaTxt = (f: [number, number], l: Lang = 'PT') => (l === 'PT' ? `${rs(f[0])} a ${rs(f[1])}` : l === 'EN' ? `${rs(f[0]).replace(/\./g, ',')} to ${rs(f[1]).replace(/\./g, ',')}` : `${rs(f[0]).replace(/\./g, ',')}〜${rs(f[1]).replace(/\./g, ',')}`);
 export const dinheiro = (n: number, l: Lang) => (l === 'PT' ? rs(n) : rs(n).replace(/\./g, ','));
 export const dm = (iso: string) => { const p = iso.split('-'); return p.length === 3 ? `${p[2]}/${p[1]}` : '–'; };
