@@ -76,14 +76,14 @@ export function Erro({ m }: { m?: string }) {
   if (m && m !== texto) setTexto(m);
   return <Abre on={!!m}><p className="c-erro" role={m ? 'alert' : undefined}><Icone n="alerta" s={18} />{texto}</p></Abre>;
 }
-export function Campo({ nome, v, set, erro, dica, modo, longo, auto = 'off' }: { nome: string; v: string; set: (v: string) => void; erro?: string; dica?: string; modo?: 'email' | 'tel' | 'numeric' | 'text'; longo?: boolean; auto?: string }) {
+export function Campo({ nome, v, set, erro, dica, modo, longo, auto = 'off', k }: { k?: string; nome: string; v: string; set: (v: string) => void; erro?: string; dica?: string; modo?: 'email' | 'tel' | 'numeric' | 'text'; longo?: boolean; auto?: string }) {
   const id = useId();
   const area = useRef<HTMLTextAreaElement>(null);
   // A caixa de texto cresce com o texto, sem alça e sem barra de rolagem.
   useLayoutEffect(() => { const a = area.current; if (a) { a.style.height = '0'; a.style.height = `${a.scrollHeight}px`; } }, [v]);
   const p = { id, value: v, 'aria-invalid': erro ? true : undefined, 'aria-describedby': dica ? id + 'd' : undefined, autoComplete: auto, spellCheck: modo === 'email' ? false : undefined } as const;
   return (
-    <div className="c-campo" data-erro={erro ? '' : undefined}>
+    <div className="c-campo" data-k={k} data-erro={erro ? '' : undefined}>
       <label htmlFor={id}>{nome}</label>
       {dica && <small id={id + 'd'}>{dica}</small>}
       <div className="c-caixa">{longo ? <textarea ref={area} rows={2} {...p} onChange={(x) => set(x.target.value)} /> : <input type="text" inputMode={modo} {...p} onChange={(x) => set(x.target.value)} />}</div>
@@ -91,16 +91,16 @@ export function Campo({ nome, v, set, erro, dica, modo, longo, auto = 'off' }: {
     </div>
   );
 }
-export function Grupo({ nome, dica, erro, children }: { nome: string; dica?: string; erro?: string; children: React.ReactNode }) {
+export function Grupo({ nome, dica, erro, children, k }: { k?: string; nome: string; dica?: string; erro?: string; children: React.ReactNode }) {
   const id = useId();
-  return <div className="c-campo" role="group" aria-labelledby={id} data-erro={erro ? '' : undefined}><span className="c-nome" id={id}>{nome}</span>{dica && <small>{dica}</small>}{children}<Erro m={erro} /></div>;
+  return <div className="c-campo" data-k={k} role="group" aria-labelledby={id} data-erro={erro ? '' : undefined}><span className="c-nome" id={id}>{nome}</span>{dica && <small>{dica}</small>}{children}<Erro m={erro} /></div>;
 }
 
 const L3 = (pt: string, en: string, jp: string, r: string, c: string): Lugar => ({ n: [pt, en, jp], r, c });
 const INICIO = [L3('São Paulo', 'São Paulo', 'サンパウロ', 'SP', 'BR'), L3('Rio de Janeiro', 'Rio de Janeiro', 'リオデジャネイロ', 'RJ', 'BR'), L3('Brasília', 'Brasília', 'ブラジリア', 'DF', 'BR'), L3('Tóquio', 'Tokyo', '東京', 'Tokyo', 'JP')];
 const achadas = new Map<string, Lugar[]>();
 // Qualquer cidade, distrito ou país. O que não estiver na lista pode ser escrito e aceito do mesmo jeito.
-export function Cidade({ nome, v, lugar, set, erro }: { nome: string; v: string; lugar?: Lugar; set: (v: string, lugar?: Lugar) => void; erro?: string }) {
+export function Cidade({ nome, v, lugar, set, erro, k: chave }: { k?: string; nome: string; v: string; lugar?: Lugar; set: (v: string, lugar?: Lugar) => void; erro?: string }) {
   const id = useId();
   const { l, t } = useT();
   const [foco, setFoco] = useState(false);
@@ -139,7 +139,7 @@ export function Cidade({ nome, v, lugar, set, erro }: { nome: string; v: string;
   // Saiu do campo com o nome certo escrito: completa com o estado e o país.
   const sair = () => { setFoco(false); const c = r.l[0]; if (!lugar && c && !busca && q && [...c.n, rotulo(c, l)].some((x) => simples(x) === q)) pegar(c); };
   return (
-    <div className="c-campo c-cidade" ref={caixa} data-erro={erro ? '' : undefined}>
+    <div className="c-campo c-cidade" data-k={chave} ref={caixa} data-erro={erro ? '' : undefined}>
       <label htmlFor={id}>{nome}</label>
       <div className="c-caixa" data-busca={busca && foco ? '' : undefined}><Icone n="lugar" s={20} /><input id={id} type="text" value={v} placeholder={t('Cidade, distrito ou país', 'City, district or country', '都市・地区・国')} autoComplete="off" autoCorrect="off" spellCheck={false} role="combobox" aria-expanded={on} aria-controls={id + 'l'} aria-autocomplete="list" aria-activedescendant={on && i >= 0 ? `${id}-${i}` : undefined} aria-invalid={erro ? true : undefined}
         onFocus={focar} onBlur={sair} onKeyDown={tecla} onChange={(x) => { set(x.target.value); setFoco(true); setI(-1); }} />
@@ -168,7 +168,9 @@ export function Marcas({ ops, v, set, varios }: { ops: Op[]; v: string[]; set: (
 // Poucas opções, uma só resposta: o bloco verde desliza até a escolhida.
 export function Trilho({ ops, v, set }: { ops: Op[]; v: string; set: (k: string) => void }) {
   const { x } = useT();
-  const i = Math.max(0, ops.findIndex((o) => o.k === v));
+  const achou = ops.findIndex((o) => o.k === v), i = Math.max(0, achou);
+  // Sem resposta ainda, o bloco verde não existe: ele nasce já no lugar tocado.
+  const [nasce] = useState(achou < 0);
   // Textos longos viram uma pilha no celular.
   const alto = Math.max(...ops.map((o) => x(o.l).length)) * ops.length > 38;
   const mover = (k: React.KeyboardEvent<HTMLDivElement>) => {
@@ -177,11 +179,11 @@ export function Trilho({ ops, v, set }: { ops: Op[]; v: string; set: (k: string)
     k.preventDefault();
     const n = (i + d + ops.length) % ops.length;
     set(ops[n].k);
-    (k.currentTarget.children[n + 1] as HTMLElement)?.focus();
+    k.currentTarget.querySelectorAll<HTMLElement>('button')[n]?.focus();
   };
   return (
     <div className="c-trilho" data-alto={alto ? '' : undefined} role="radiogroup" style={{ '--n': ops.length, '--i': i } as React.CSSProperties} onKeyDown={mover}>
-      <i aria-hidden="true" />
+      {achou >= 0 && <i aria-hidden="true" data-nasce={nasce ? '' : undefined} />}
       {ops.map((o, n) => <button key={o.k} type="button" role="radio" aria-checked={o.k === v} tabIndex={n === i ? 0 : -1} onClick={() => set(o.k)}>{x(o.l)}</button>)}
     </div>
   );

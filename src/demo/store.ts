@@ -21,7 +21,7 @@ export interface Pedido {
   faixa?: [number, number]; validade?: number; enviado?: number; msg?: string; perguntas?: string[]; respondeu?: boolean; resposta?: string; motivo?: string;
   estudo?: number; total?: number; sinal?: number; aceite?: number; final?: number;
 }
-export interface Trabalho { id: string; nome: string; tipo: Exclude<Tipo, 'outro'>; dias: number; idiomas: number; horas: Horas; viagem: boolean; valor: number; origem: 'antigo' | 'correcao' | 'final' }
+export interface Trabalho { id: string; nome: string; tipo: Exclude<Tipo, 'outro'>; dias: number; idiomas: number; horas: Horas; viagem: boolean; simul?: boolean; valor: number; origem: 'antigo' | 'correcao' | 'final' }
 export interface Aula { id: string; criado: number; idioma: string; para: string; nivel: string; quando: string; nome: string; indicacao: string; dia: string; hora: string; valor: number }
 export interface Estado { v: 2; faixaNaHora: boolean; sinal: number; validade: number; pedidos: Pedido[]; trabalhos: Trabalho[]; aulas: Aula[]; aceita: Record<Tipo, boolean>; estudo: number; conversa: number; viagem: number; conta: '' | 'johnny' | 'marcos'; aparelho: boolean }
 
@@ -37,14 +37,16 @@ export const FASES: Record<Tipo, Op[]> = {
   esporte: [{ k: 'jogo', l: ['Jogo', 'Match', '試合'] }, { k: 'treino', l: ['Treino', 'Training', '練習'] }, { k: 'coletiva', l: ['Coletiva', 'Press conference', '記者会見'] }, { k: 'delegacao', l: ['Delegação', 'Delegation', '選手団'] }],
   show: [{ k: 'ensaio', l: ['Ensaio', 'Rehearsal', 'リハーサル'] }, { k: 'som', l: ['Passagem de som', 'Sound check', 'サウンドチェック'] }, { k: 'show', l: ['Show', 'Show', '本番'] }, { k: 'entrevista', l: ['Entrevista', 'Interview', 'インタビュー'] }],
   musical: [{ k: 'audicao', l: ['Audição', 'Audition', 'オーディション'] }, { k: 'ensaio', l: ['Ensaio', 'Rehearsal', '稽古'] }, { k: 'estreia', l: ['Estreia', 'Opening', '初日'] }, { k: 'temporada', l: ['Temporada', 'Run', '公演期間'] }],
-  outro: [],
+  outro: [{ k: 'palestra', l: ['Palestra', 'Lecture', '講演'] }, { k: 'reuniao', l: ['Reunião', 'Meeting', '会議'] }, { k: 'feira', l: ['Feira', 'Trade fair', '展示会'] }, { k: 'cerimonia', l: ['Cerimônia', 'Ceremony', '式典'] }],
 };
+// Não saber também é resposta: entra no fim das listas e desmarca o resto.
+export const NSEI: Op = { k: 'ns', l: ['Não sei', 'Not sure', '未定'] };
 export const MATERIAL: Op[] = [{ k: 'roteiro', l: ['Roteiro', 'Script', '台本'] }, { k: 'letras', l: ['Letras', 'Lyrics', '歌詞'] }, { k: 'cronograma', l: ['Cronograma', 'Schedule', 'スケジュール'] }, { k: 'nada', l: ['Ainda nada', 'Nothing yet', 'まだない'] }];
 export const HORAS: (Op & { k: Horas })[] = [{ k: 'h4', l: ['Até 4 h', 'Up to 4 h', '4時間まで'] }, { k: 'h6', l: ['De 4 a 6 h', '4 to 6 h', '4〜6時間'] }, { k: 'h8', l: ['De 6 a 8 h', '6 to 8 h', '6〜8時間'] }, { k: 'ns', l: ['Não sei', 'Not sure', '未定'] }];
 export const FLEX: Op[] = [{ k: 'nao', l: ['Não', 'No', 'いいえ'] }, { k: 'alguns', l: ['Alguns dias', 'A few days', '数日なら'] }, { k: 'sim', l: ['Sim', 'Yes', 'はい'] }];
 export const IDIOMAS: Op[] = [{ k: 'pt', l: ['Português', 'Portuguese', 'ポルトガル語'] }, { k: 'es', l: ['Espanhol', 'Spanish', 'スペイン語'] }, { k: 'en', l: ['Inglês', 'English', '英語'] }, { k: 'ja', l: ['Japonês', 'Japanese', '日本語'] }];
 export const FORMATO: Op[] = [{ k: 'simul', l: ['Simultânea', 'Simultaneous', '同時通訳'] }, { k: 'consec', l: ['Consecutiva', 'Consecutive', '逐次通訳'] }, { k: 'ns', l: ['Não sei a diferença', 'Not sure of the difference', '違いがわからない'] }];
-export const QUEM: Op[] = [{ k: 'direcao', l: ['Direção', 'Direction', '演出・監督'] }, { k: 'elenco', l: ['Elenco ou atletas', 'Cast or athletes', '出演者・選手'] }, { k: 'tecnica', l: ['Equipe técnica', 'Technical crew', '技術スタッフ'] }, { k: 'imprensa', l: ['Imprensa', 'Press', '報道陣'] }];
+export const QUEM: Op[] = [{ k: 'direcao', l: ['Direção', 'Direction', '演出・監督'] }, { k: 'elenco', l: ['Elenco ou atletas', 'Cast or athletes', '出演者・選手'] }, { k: 'tecnica', l: ['Equipe técnica', 'Technical crew', '技術スタッフ'] }, { k: 'imprensa', l: ['Imprensa', 'Press', '報道陣'] }, NSEI];
 export const VERBA: (Op & { k: Verba; max: number })[] = [
   { k: 'a', max: 5000, l: ['Até R$ 5.000', 'Up to R$ 5,000', '5,000レアルまで'] },
   { k: 'b', max: 15000, l: ['De R$ 5.000 a R$ 15.000', 'R$ 5,000 to R$ 15,000', '5,000〜15,000レアル'] },
@@ -76,41 +78,48 @@ export const maisDias = (n: number) => { const d = new Date(Date.now() + n * 864
 
 /* ---------- inteligência de preços ---------- */
 const FH: Record<Horas, number> = { h4: 0.8, h6: 1, h8: 1.25, ns: 1 };
+// Peso da simultânea, inventado para o teste. Quem não sabe a diferença recebe uma faixa que cobre as duas.
+export const SIMUL = 0.15;
 const fi = (n: number) => 1 + 0.2 * (Math.max(2, n) - 2);
 const arred = (n: number) => Math.round(n / 100) * 100;
 export const cidadeL = (p: Pick<Pedido, 'cidade' | 'lugar'>, l: Lang) => (p.lugar ? rotulo(p.lugar, l) : p.cidade);
 // Fora do Brasil, passagem e hospedagem não entram na conta: ficam com a produção.
-export interface Sugestao { faixa: [number, number]; base: number; viagem: number; comparados: { t: Trabalho; rotulo: string }[]; confianca: string; pesou: string; certa: boolean }
+export interface Sugestao { faixa: [number, number]; base: number; viagem: number; comparados: { t: Trabalho; rotulo: string }[]; confianca: string; pesou: string; certa: boolean; simul: boolean; duvida: ('horas' | 'formato')[] }
 
-export function sugerir(e: Estado, p: Pick<Pedido, 'tipo' | 'idiomas' | 'dias' | 'horas' | 'cidade' | 'lugar'>): Sugestao {
+export function sugerir(e: Estado, p: Pick<Pedido, 'tipo' | 'idiomas' | 'dias' | 'horas' | 'cidade' | 'lugar'> & { formato?: string[] }): Sugestao {
   const tipo = p.tipo === 'outro' ? 'show' : p.tipo;
   const nI = p.idiomas.length;
   // Valor de um dia padrão em cada trabalho antigo, sem viagem, e quanto ele se parece com o pedido.
   const l = e.trabalhos.filter((t) => t.tipo === tipo).map((t) => {
-    const dia = (t.valor - (t.viagem ? e.viagem : 0)) / (t.dias * FH[t.horas] * fi(t.idiomas));
+    const dia = (t.valor - (t.viagem ? e.viagem : 0)) / (t.dias * FH[t.horas] * fi(t.idiomas) * (t.simul ? 1 + SIMUL : 1));
     const longe = Math.abs(Math.log(t.dias / p.dias)) * 1.5 + Math.abs(t.idiomas - nI) * 0.5 + Math.abs(FH[t.horas] - FH[p.horas]);
     return { t, dia, longe, peso: (t.origem === 'antigo' ? 1 : 2.5) / (0.35 + longe) };
   }).sort((a, b) => b.peso - a.peso);
   const soma = l.reduce((s, x) => s + x.peso, 0);
   const base = soma ? l.reduce((s, x) => s + x.dia * x.peso, 0) / soma : 1000;
   const viagem = distancia(p) === 'brasil' ? e.viagem : 0;
-  const v = base * p.dias * FH[p.horas] * fi(nI) + viagem;
+  const fmt = p.formato ?? [], simul = fmt.includes('simul') || (!fmt.length && p.tipo === 'musical');
+  const duvida: Sugestao['duvida'] = [...(p.horas === 'ns' ? ['horas' as const] : []), ...(fmt.includes('ns') ? ['formato' as const] : [])];
+  // Cada "não sei" abre a faixa: ela vai do caso mais leve ao mais pesado.
+  const conta = (h: number, s: boolean) => base * p.dias * h * fi(nI) * (s ? 1 + SIMUL : 1) + viagem;
+  const menor = conta(p.horas === 'ns' ? FH.h4 : FH[p.horas], simul), maior = conta(p.horas === 'ns' ? FH.h8 : FH[p.horas], simul || fmt.includes('ns'));
   const folga = l.length >= 3 ? 0.08 : 0.15;
-  const pesou = [`${p.dias} ${p.dias === 1 ? 'dia' : 'dias'}`, `${nI} ${nI === 1 ? 'idioma' : 'idiomas'}`, nomes(HORAS, [p.horas]).toLowerCase() + ' por dia'];
+  const pesou = [`${p.dias} ${p.dias === 1 ? 'dia' : 'dias'}`, `${nI} ${nI === 1 ? 'idioma' : 'idiomas'}`, p.horas === 'ns' ? 'horas a confirmar' : nomes(HORAS, [p.horas]).toLowerCase() + ' por dia'];
+  if (simul) pesou.push('simultânea');
   if (viagem) pesou.push('viagem');
   return {
-    faixa: [arred(v * (1 - folga)), Math.max(arred(v * (1 + folga)), arred(v * (1 - folga)) + 100)],
-    base: Math.round(base / 10) * 10, viagem,
+    faixa: [arred(menor * (1 - folga)), Math.max(arred(maior * (1 + folga)), arred(menor * (1 - folga)) + 100)],
+    base: Math.round(base / 10) * 10, viagem, simul, duvida,
     comparados: l.slice(0, 3).map(({ t }) => ({ t, rotulo: t.origem === 'correcao' ? 'Sua correção' : t.dias > p.dias * 1.15 ? 'Maior' : t.dias < p.dias * 0.8 ? 'Menor' : 'Parecido' })),
-    certa: p.horas !== 'ns' && l.filter((x) => x.longe < 1.5).length >= 2,
-    confianca: l.length >= 4 ? 'alta' : l.length >= 2 ? 'média' : 'baixa', pesou: pesou.join(', '),
+    certa: l.filter((x) => x.longe < 1.5).length >= 2,
+    confianca: duvida.length ? 'baixa' : l.length >= 4 ? 'alta' : l.length >= 2 ? 'média' : 'baixa', pesou: pesou.join(', '),
   };
 }
 
 export type Selo = { t: string; c: 'ok' | 'am' | 'cz' };
 export function selo(e: Estado, p: Pedido): Selo {
   if (p.tipo === 'outro' || p.motivo === 'filtro') return { t: 'Fora do perfil', c: 'cz' };
-  if (p.horas === 'ns' || p.material.includes('nada')) return { t: 'Falta informação', c: 'am' };
+  if (p.horas === 'ns' || p.formato.includes('ns') || p.material.includes('nada')) return { t: 'Falta informação', c: 'am' };
   const max = VERBA.find((v) => v.k === p.verba)!.max;
   if (max < sugerir(e, p).faixa[0]) return { t: 'Orçamento curto', c: 'am' };
   return { t: 'Combina', c: 'ok' };
@@ -163,7 +172,7 @@ export const exemplo = (tipo: Exclude<Tipo, 'outro'> = 'musical'): Omit<Pedido, 
 
 export function inicial(): Estado {
   const h = 36e5, n = Date.now();
-  const t = (id: string, nome: string, tipo: Trabalho['tipo'], dias: number, idiomas: number, horas: Horas, viagem: boolean, valor: number): Trabalho => ({ id, nome, tipo, dias, idiomas, horas, viagem, valor, origem: 'antigo' });
+  const t = (id: string, nome: string, tipo: Trabalho['tipo'], dias: number, idiomas: number, horas: Horas, viagem: boolean, valor: number): Trabalho => ({ id, nome, tipo, dias, idiomas, horas, viagem, valor, origem: 'antigo', simul: tipo === 'musical' });
   return {
     v: 2, faixaNaHora: true, sinal: 30, validade: 7, conta: '', aparelho: true, estudo: 600, conversa: 250, viagem: 900,
     aceita: { esporte: true, show: true, musical: true, outro: false },
@@ -191,7 +200,8 @@ const avisar = () => ouvintes.forEach((f) => f());
 function ler(): Estado {
   try {
     const s = JSON.parse(localStorage.getItem(CHAVE) ?? 'null');
-    if (s?.v === 2) return s;
+    // Dados guardados antes do formato entrar na conta.
+    if (s?.v === 2) return { ...s, trabalhos: s.trabalhos.map((t: Trabalho) => (t.simul === undefined ? { ...t, simul: t.tipo === 'musical' } : t)) };
   } catch { /* navegação privada */ }
   const s = inicial();
   try { localStorage.setItem(CHAVE, JSON.stringify(s)); } catch { /* ignora */ }
@@ -217,6 +227,6 @@ export function criar(d: Omit<Pedido, 'id' | 'criado' | 'mexeu' | 'status'>, sta
 }
 export const aprender = (p: Pedido, valor: number, origem: 'correcao' | 'final') => mudar((e) => ({
   ...e,
-  trabalhos: [...e.trabalhos.filter((t) => t.id !== 'a-' + p.id), { id: 'a-' + p.id, nome: p.nome, tipo: p.tipo === 'outro' ? 'show' : p.tipo, dias: p.dias, idiomas: p.idiomas.length, horas: p.horas, viagem: distancia(p) === 'brasil', valor, origem }],
+  trabalhos: [...e.trabalhos.filter((t) => t.id !== 'a-' + p.id), { id: 'a-' + p.id, nome: p.nome, tipo: p.tipo === 'outro' ? 'show' : p.tipo, dias: p.dias, idiomas: p.idiomas.length, horas: p.horas, viagem: distancia(p) === 'brasil', simul: p.formato.length ? p.formato.includes('simul') : p.tipo === 'musical', valor, origem }],
 }));
 export const recomecar = () => mudar((e) => ({ ...inicial(), conta: e.conta }));

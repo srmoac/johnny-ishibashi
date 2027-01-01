@@ -3,8 +3,8 @@
 // O lado do Johnny: um aviso, uma página, um toque. O resto é exceção e abre no lugar.
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  aprender, avisa, DECIDE, Estado, exemplo, faixaTxt, FASES, FORMATO, HORAS, IDIOMAS, MATERIAL, montar, MOTIVOS, mudar, mudarPedido, nomes, Pedido, PERGUNTAS, periodo, QUEM,
-  rs, selo, SITUACAO, suaVez, sugerir, textoFalta, textoProposta, textoRecusa, TIPOS, Trabalho, valorSugerido, VERBA, recomecar, Tipo, temEstudo,
+  aprender, avisa, DECIDE, Estado, exemplo, faixaTxt, FASES, FLEX, FORMATO, HORAS, IDIOMAS, MATERIAL, montar, MOTIVOS, mudar, mudarPedido, nomes, Pedido, PERGUNTAS, periodo, QUEM,
+  rs, selo, SITUACAO, suaVez, sugerir, textoFalta, textoProposta, textoRecusa, TIPOS, Trabalho, valorSugerido, VERBA, recomecar, Tipo, temEstudo, SIMUL,
 } from '@/demo/store';
 import { distancia } from '@/demo/lugar';
 import { Acao, acompanhar, aoTopo, Botao, Campo, Carregando, Chave, Contador, Grupo, ir, Linhas, Mais, Marcas, Outro, Recado, Regua, rolarAte, Topo, Trilho, useEstado, useHash, useLargo } from '@/demo/ui';
@@ -176,10 +176,10 @@ function UmPedido({ e, p }: { e: Estado; p: Pedido }) {
             <dl className="j-fatos">
               <div><dt><Icone n="data" s={18} />Datas</dt><dd>{periodo(p)}<small>{p.dias} {p.dias === 1 ? 'dia' : 'dias'} de trabalho</small></dd></div>
               <div><dt><Icone n="lugar" s={18} />Cidade</dt><dd>{p.cidade}{distancia(p) !== 'perto' && <small>{distancia(p) === 'brasil' ? 'viagem já contada' : 'passagem e hotel à parte'}</small>}</dd></div>
-              <div><dt><Icone n="fala" s={18} />Idiomas</dt><dd>{nomes(IDIOMAS, p.idiomas)}</dd></div>
-              <div><dt><Icone n="hora" s={18} />Por dia</dt><dd>{nomes(HORAS, [p.horas])}</dd></div>
+              <div><dt><Icone n="fala" s={18} />Idiomas</dt><dd>{nomes(IDIOMAS, p.idiomas)}{p.formato.length > 0 && <small>{p.formato.includes('ns') ? 'formato a confirmar' : nomes(FORMATO, p.formato).toLowerCase()}</small>}</dd></div>
+              <div><dt><Icone n="hora" s={18} />Por dia</dt><dd>{p.horas === 'ns' ? 'A confirmar' : nomes(HORAS, [p.horas])}</dd></div>
               <div><dt><Icone n="carteira" s={18} />Sinal</dt><dd>{rs(pr.sinal)}{pr.estudo > 0 && <small>{rs(pr.estudo)} são do estudo</small>}</dd></div>
-              <div><dt><Icone n="arquivo" s={18} />Para estudar</dt><dd>{temEstudo(p) ? nomes(MATERIAL, p.material.filter((m) => m !== 'cronograma')) : 'Nada'}</dd></div>
+              <div><dt><Icone n="arquivo" s={18} />Para estudar</dt><dd>{temEstudo(p) ? nomes(MATERIAL, p.material.filter((m) => m !== 'cronograma')) : p.material.includes('nada') ? 'Ainda não tem' : 'Nada'}</dd></div>
             </dl>
             {p.resposta && <Recado t={`${p.contato} respondeu`}>{p.resposta}</Recado>}
             <Mais on={ler} set={setLer}>Ler a mensagem que vai junto</Mais>
@@ -200,10 +200,10 @@ function UmPedido({ e, p }: { e: Estado; p: Pedido }) {
       </div>
 
       <Mais on={tudo} set={setTudo}>Ver o pedido completo</Mais>
-      <Abre on={tudo}><Linhas l={[
+      <Abre on={tudo}><Linhas l={([
         ['Tipo', [nomes(TIPOS, [p.tipo]), p.fases.length ? nomes(FASES[p.tipo], p.fases).toLowerCase() : ''].filter(Boolean).join(', ')], ['Datas', `${periodo(p)}, ${p.dias} ${p.dias === 1 ? 'dia' : 'dias'}`], ['Cidade', p.cidade], ['Idiomas', nomes(IDIOMAS, p.idiomas)], ['Formato', nomes(FORMATO, p.formato)],
-        ['Horas', nomes(HORAS, [p.horas])], ['Quem fala', nomes(QUEM, p.quem)], ['Material', nomes(MATERIAL, p.material)], ['Orçamento', nomes(VERBA, [p.verba])], ['Decide', nomes(DECIDE, [p.decide])], ['Indicação', p.indicacao || '–'], ['Contato', [p.contato, p.email, p.whats].filter(Boolean).join(', ')], ['Situação', g.t],
-      ]} /></Abre>
+        ['Horas', nomes(HORAS, [p.horas])], ['Quem fala', nomes(QUEM, p.quem)], ['Material', nomes(MATERIAL, p.material)], ['Orçamento', nomes(VERBA, [p.verba])], ['Decide', nomes(DECIDE, [p.decide])], ['Indicação', p.indicacao || '–'], ['Contato', [p.contato, p.email, p.whats].filter(Boolean).join(', ')], ['Situação', g.t], ['As datas mudam?', nomes(FLEX, [p.flex])], ['Quem produz', p.empresa || '–'],
+      ] as [string, string][]).map(([a, b]): [string, string] => [a, b === '–' ? 'Não informado' : b])} /></Abre>
     </article>
   );
 }
@@ -243,16 +243,16 @@ function Situacao({ e, p, volta }: { e: Estado; p: Pedido; volta?: () => void })
 }
 
 function Porque({ e, p }: { e: Estado; p: Pedido }) {
-  const s = sugerir(e, p), m = Math.max(...s.comparados.map((c) => c.t.valor), s.faixa[1]);
+  const s = sugerir(e, p), fx = p.faixa ?? s.faixa, m = Math.max(...s.comparados.map((c) => c.t.valor), fx[1]);
   return (
     <section className="j-gav">
-      <h2>Por que {faixaTxt(s.faixa)}</h2>
+      <h2>Por que {faixaTxt(fx)}</h2>
       <p>O site comparou com os seus trabalhos mais parecidos. Este pedido entra na régua em verde.</p>
       <ul className="j-barras">
         {s.comparados.map(({ t, rotulo }, i) => <li key={t.id} style={{ '--w': t.valor / m, '--i': i } as React.CSSProperties}><span><b>{t.nome}</b><small>{t.dias} {t.dias === 1 ? 'dia' : 'dias'}, {t.idiomas} idiomas · {rotulo.toLowerCase()}</small></span><i /><em>{rs(t.valor)}</em></li>)}
-        <li className="j-este" style={{ '--w': (s.faixa[0] + s.faixa[1]) / 2 / m, '--i': s.comparados.length } as React.CSSProperties}><span><b>{p.nome}</b><small>{s.pesou}</small></span><i /><em>{rs((s.faixa[0] + s.faixa[1]) / 2)}</em></li>
+        <li className="j-este" style={{ '--w': (fx[0] + fx[1]) / 2 / m, '--i': s.comparados.length } as React.CSSProperties}><span><b>{p.nome}</b><small>{s.pesou}</small></span><i /><em>{rs((fx[0] + fx[1]) / 2)}</em></li>
       </ul>
-      <p className="d-nota">Base de {rs(s.base)} por dia{s.viagem ? `, mais ${rs(s.viagem)} de viagem` : distancia(p) === 'exterior' ? ', com passagem e hospedagem por conta da produção' : ''}. Confiança {s.confianca}.</p>
+      <p className="d-nota">Base de {rs(s.base)} por dia{s.simul ? `, mais ${Math.round(SIMUL * 100)}% pela simultânea` : ''}{s.viagem ? `, mais ${rs(s.viagem)} de viagem` : distancia(p) === 'exterior' ? ', com passagem e hospedagem por conta da produção' : ''}. Confiança {s.confianca}.{s.duvida.length > 0 && ` O cliente não soube dizer ${s.duvida.map((d) => (d === 'horas' ? 'as horas por dia' : 'o formato')).join(' nem ')}, então a faixa ficou mais larga.`}</p>
     </section>
   );
 }
@@ -287,7 +287,7 @@ function Recusar({ p, ok }: { p: Pedido; ok: (x: Partial<Pedido>) => void }) {
 function Precos({ e }: { e: Estado }) {
   const [tipo, setTipo] = useState<Trabalho['tipo']>('musical');
   const [novo, setNovo] = useState(false);
-  const [t, setT] = useState({ nome: '', dias: 5, idiomas: 2, valor: 5000 });
+  const [t, setT] = useState({ nome: '', dias: 5, idiomas: 2, valor: 5000, simul: false });
   const l = e.trabalhos.filter((y) => y.tipo === tipo);
   const m = Math.max(...l.map((x) => x.valor), 1);
   const base = sugerir(e, { ...exemplo('musical'), tipo: tipo as Tipo, dias: 5, cidade: 'São Paulo', horas: 'h6', idiomas: ['pt', 'en'] }).base;
@@ -296,7 +296,7 @@ function Precos({ e }: { e: Estado }) {
       <h1 className="d-h1">O que o site sabe do seu preço.</h1>
       <p className="d-sub">Cada trabalho seu ensina o site a sugerir melhor. O cliente só vê a faixa final, nunca esta tela.</p>
       <Trilho ops={TIPOS.slice(0, 3).map((o) => ({ k: o.k, l: [o.l[0].replace(' ou concerto', ''), '', ''] }))} v={tipo} set={(v) => setTipo(v as Trabalho['tipo'])} />
-      <div className="j-base"><small>Base de um dia, com 2 idiomas</small><strong><Numero v={rs(base)} /></strong></div>
+      <div className="j-base"><small>Base de um dia, com 2 idiomas, na consecutiva</small><strong><Numero v={rs(base)} /></strong></div>
       <ul className="j-barras" key={tipo}>
         {l.map((y, i) => <li key={y.id} className={y.origem !== 'antigo' ? 'j-este' : undefined} style={{ '--w': y.valor / m, '--i': i } as React.CSSProperties}><span><b>{y.nome}</b><small>{y.dias} {y.dias === 1 ? 'dia' : 'dias'}{y.origem === 'correcao' ? ' · sua correção' : y.origem === 'final' ? ' · valor final' : ''}</small></span><i /><em>{rs(y.valor)}</em></li>)}
       </ul>
@@ -305,6 +305,7 @@ function Precos({ e }: { e: Estado }) {
         <p>Na versão final, você manda foto, PDF ou planilha e o site lê sozinho.</p>
         <Campo nome="Nome (pode ser inventado)" v={t.nome} set={(nome) => setT({ ...t, nome })} />
         <div className="p-lado2"><Grupo nome="Dias"><Contador nome="Dias" v={t.dias} set={(dias) => setT({ ...t, dias })} /></Grupo><Grupo nome="Idiomas"><Contador nome="Idiomas" v={t.idiomas} max={4} set={(idiomas) => setT({ ...t, idiomas })} /></Grupo></div>
+        <Grupo nome="Foi simultânea?"><Trilho ops={[{ k: 'sim', l: ['Sim', '', ''] }, { k: 'nao', l: ['Não', '', ''] }]} v={t.simul ? 'sim' : 'nao'} set={(v) => setT({ ...t, simul: v === 'sim' })} /></Grupo>
         <Campo nome="Quanto você cobrou" modo="numeric" v={rs(t.valor)} set={(x) => setT({ ...t, valor: numero(x) })} />
         <div className="p-pe"><Botao ic="ok" onClick={() => { if (!t.valor) return; mudar((s) => ({ ...s, trabalhos: [...s.trabalhos, { ...t, id: 'n' + Date.now(), nome: t.nome || 'Trabalho sem nome', tipo, horas: 'h6', viagem: false, origem: 'antigo' }] })); setNovo(false); }}>Ensinar ao site</Botao></div>
       </div></Abre>

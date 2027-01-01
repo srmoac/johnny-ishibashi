@@ -3,7 +3,7 @@
 // A página única do pedido, do lado do cliente: muda no lugar quando o Johnny responde.
 import React, { useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { cidadeL, dinheiro, faixaTxt, HORAS, Horas, IDIOMAS, mudarPedido, nomes, Pedido, PERGUNTAS, periodoL } from '@/demo/store';
+import { cidadeL, dinheiro, estado, faixaTxt, HORAS, Horas, IDIOMAS, mudarPedido, nomes, Pedido, PERGUNTAS, periodoL, sugerir } from '@/demo/store';
 import { distancia } from '@/demo/lugar';
 import { Aceite, acompanhar, aoTopo, Botao, Campo, Carregando, Grupo, Linhas, Outro, Pagar, Recado, T3, Topo, Trilho, useEstado, useT } from '@/demo/ui';
 import Ficha, { pedras } from '@/demo/Ficha';
@@ -53,7 +53,7 @@ function Corpo({ p, t, l, aceite, setAceite }: { p: Pedido; t: T3; l: 'PT' | 'EN
         {p.perguntas?.includes('horas') && <Grupo nome={t('Horas por dia', 'Hours per day', '1日の時間')}><Trilho ops={HORAS.slice(0, 3)} v={horas} set={setHoras} /></Grupo>}
         {p.perguntas?.includes('roteiro') && <Grupo nome={t('Roteiro', 'Script', '台本')}><Trilho ops={[{ k: 'sim', l: ['Anexar um de exemplo', 'Attach a sample', '見本を添付'] }, { k: 'nao', l: ['Ainda não tenho', 'Not ready yet', 'まだない'] }]} v={anexo} set={setAnexo} /></Grupo>}
         {outras.length > 0 && <Campo longo nome={nomes(PERGUNTAS, outras, l)} v={resp} set={setResp} />}
-        <div className="p-pe"><Botao ic="envia" onClick={() => mudarPedido(p.id, { status: 'novo', respondeu: true, resposta: resp.trim() || undefined, lido: false, horas: p.perguntas?.includes('horas') ? (horas as Horas) : p.horas, material: anexo === 'sim' ? [...p.material.filter((m) => m !== 'nada' && m !== 'roteiro'), 'roteiro'] : p.material.filter((m) => m !== 'nada') })}>{t('Responder', 'Reply', '返信する')}</Botao></div>
+        <div className="p-pe"><Botao ic="envia" onClick={() => mudarPedido(p.id, { status: 'novo', respondeu: true, resposta: resp.trim() || undefined, lido: false, ...(p.perguntas?.includes('horas') ? { horas: horas as Horas, faixa: p.faixa && p.horas === 'ns' ? sugerir(estado(), { ...p, horas: horas as Horas }).faixa : p.faixa } : {}), material: anexo === 'sim' ? [...p.material.filter((m) => m !== 'nada' && m !== 'roteiro'), 'roteiro'] : p.material.filter((m) => m !== 'nada') })}>{t('Responder', 'Reply', '返信する')}</Botao></div>
       </>
     );
   }

@@ -112,6 +112,7 @@
 
 .c-trilho { display: grid; grid-template-columns: repeat(var(--n), 1fr); position: relative; box-shadow: inset 0 0 0 1px #C3CFC8; background: #fff; max-width: calc(var(--n) * 180px); }
 .c-trilho > i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(100% / var(--n)); background: var(--g); transform: translateX(calc(100% * var(--i))); transition: transform 260ms var(--sai); }
+.c-trilho > i[data-nasce] { animation: cNasce var(--t3) var(--sai); } @keyframes cNasce { from { clip-path: inset(100% 0 0 0); } }
 .ji .c-trilho button { position: relative; border: 0; background: none; min-height: 50px; padding: 8px; font: 600 15px/1.2 var(--sans); text-align: center; color: var(--ink); transition: color var(--t2); }
 .ji .c-trilho button[aria-checked=true] { color: #fff; }
 @media (max-width: 620px) { .c-trilho[data-alto] { grid-template-columns: 1fr; grid-auto-rows: 1fr; max-width: none; } .c-trilho[data-alto] > i { width: 100%; bottom: auto; height: calc(100% / var(--n)); transform: translateY(calc(100% * var(--i))); } .ji .c-trilho[data-alto] button { text-align: left; padding-inline: 16px; } }
