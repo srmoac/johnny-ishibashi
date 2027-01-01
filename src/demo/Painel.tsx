@@ -203,7 +203,7 @@ function UmPedido({ e, p }: { e: Estado; p: Pedido }) {
       <Abre on={tudo}><Linhas l={([
         ['Tipo', [nomes(TIPOS, [p.tipo]), p.fases.length ? nomes(FASES[p.tipo], p.fases).toLowerCase() : ''].filter(Boolean).join(', ')], ['Datas', `${periodo(p)}, ${p.dias} ${p.dias === 1 ? 'dia' : 'dias'}`], ['Cidade', p.cidade], ['Idiomas', nomes(IDIOMAS, p.idiomas)], ['Formato', nomes(FORMATO, p.formato)],
         ['Horas', nomes(HORAS, [p.horas])], ['Quem fala', nomes(QUEM, p.quem)], ['Material', nomes(MATERIAL, p.material)], ['Orçamento', nomes(VERBA, [p.verba])], ['Decide', nomes(DECIDE, [p.decide])], ['Indicação', p.indicacao || '–'], ['Contato', [p.contato, p.email, p.whats].filter(Boolean).join(', ')], ['Situação', g.t], ['As datas mudam?', nomes(FLEX, [p.flex])], ['Quem produz', p.empresa || '–'],
-      ] as [string, string][]).map(([a, b]): [string, string] => [a, b === '–' ? 'Não informado' : b])} /></Abre>
+      ] as [string, string][]).map(([a, b]): [string, string] => [a, b === '–' ? 'Não informado' : /^(Ainda não|Não) sei/.test(b) ? 'O cliente não sabe' : b])} /></Abre>
     </article>
   );
 }
