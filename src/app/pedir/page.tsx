@@ -114,7 +114,7 @@ export default function Pedir() {
         <span><b>{titulos[i]}</b><small key={resumo[i]}>{n > i ? resumo[i] : ''}</small></span>
         {n > i && <span className="p-edita"><Icone n="edita" s={18} />{t('Mudar', 'Edit', '変更')}</span>}
       </button>
-      <Abre on={n === i}><div className="p-corpo">{corpo}<Abre on={n === i && faltam.length > 0}><p className="p-falta" role="status"><b>{faltam.length === 1 ? t('Falta 1 resposta:', '1 answer missing:', '未回答が1件：') : t(`Faltam ${faltam.length} respostas:`, `${faltam.length} answers missing:`, `未回答が${faltam.length}件：`)}</b>{n === i && faltam.map((c) => <button key={c[0]} type="button" className="b-texto" onClick={() => levar(c[0])}><span>{c[1]}</span></button>)}</p></Abre><div className="p-pe"><Botao onClick={seguir}>{botao}</Botao></div></div></Abre>
+      <Abre on={n === i}><div className="p-corpo">{corpo}<Abre on={n === i && faltam.length > 0}><p className="p-falta" role="status"><b data-ok={faltam.length ? undefined : ''}>{!faltam.length ? t('Tudo respondido.', 'All answered.', 'すべて回答済みです。') : faltam.length === 1 ? t('Falta 1 resposta:', '1 answer missing:', '未回答が1件：') : t(`Faltam ${faltam.length} respostas:`, `${faltam.length} answers missing:`, `未回答が${faltam.length}件：`)}</b>{n === i && faltam.map((c) => <button key={c[0]} type="button" className="b-texto" onClick={() => levar(c[0])}><span>{c[1]}</span></button>)}</p></Abre><div className="p-pe"><Botao onClick={seguir}>{botao}</Botao></div></div></Abre>
     </section>
   );
 

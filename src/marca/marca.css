@@ -114,8 +114,8 @@
 .c-trilho > i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(100% / var(--n)); background: var(--g); transform: translateX(calc(100% * var(--i))); transition: transform 260ms var(--sai); }
 .c-trilho > i[data-nasce] { animation: cNasce var(--t3) var(--sai); } @keyframes cNasce { from { clip-path: inset(100% 0 0 0); } }
 .ji .c-trilho button { position: relative; border: 0; background: none; min-height: 50px; padding: 8px; font: 600 15px/1.2 var(--sans); text-align: center; color: var(--ink); transition: color var(--t2); }
-.ji .c-trilho button[aria-checked=true] { color: #fff; }
-@media (max-width: 620px) { .c-trilho[data-alto] { grid-template-columns: 1fr; grid-auto-rows: 1fr; max-width: none; } .c-trilho[data-alto] > i { width: 100%; bottom: auto; height: calc(100% / var(--n)); transform: translateY(calc(100% * var(--i))); } .ji .c-trilho[data-alto] button { text-align: left; padding-inline: 16px; } }
+.ji .c-trilho button[aria-checked=true] { color: #fff; } .c-trilho button:not([aria-checked=true]) + button:not([aria-checked=true])::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: #C3CFC8; }
+@media (max-width: 620px) { .c-trilho[data-alto] button + button::before { bottom: auto !important; right: 0; width: auto !important; height: 1px; } .c-trilho[data-alto] { grid-template-columns: 1fr; grid-auto-rows: 1fr; max-width: none; } .c-trilho[data-alto] > i { width: 100%; bottom: auto; height: calc(100% / var(--n)); transform: translateY(calc(100% * var(--i))); } .ji .c-trilho[data-alto] button { text-align: left; padding-inline: 16px; } }
 
 .c-conta { display: inline-flex; align-items: stretch; box-shadow: inset 0 0 0 1px #C3CFC8; background: #fff; }
 .ji .c-conta button { width: 52px; min-height: 52px; display: grid; place-items: center; border: 0; background: var(--musgo); color: var(--g); transition: background var(--t2), opacity var(--t2); } .ji .c-conta button .m-ic { transition: transform var(--t1) var(--sai); } .c-conta button:active .m-ic { transform: scale(.8); } .ji .c-conta button:disabled { opacity: .45; }
