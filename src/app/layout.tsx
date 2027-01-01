@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import React from "react";
@@ -8,7 +8,8 @@ import Preloader from "@/components/motion/Preloader";
 import Cursor from "@/components/motion/Cursor";
 import MotionProvider from "@/components/motion/MotionProvider";
 import { LanguageProvider } from "@/context/LanguageContext";
-import { Analytics } from "@vercel/analytics/next";
+import Casca from "@/demo/Casca";
+import "@/demo/demo.css";
 
 // Fontes hospedadas no próprio site (sem depender do Google na hora do build).
 const inter = localFont({
@@ -35,9 +36,12 @@ const playfair = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Johnny Ishibashi | Intérprete Internacional",
+  robots: { index: false, follow: false },
+  title: "Johnny Ishibashi (versão de teste)",
   description: "Três décadas de excelência em interpretação simultânea e consecutiva, conectando culturas nos maiores palcos do mundo.",
 };
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#004B23" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -48,14 +52,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </noscript>
         <LanguageProvider>
           <MotionProvider>
-            <Preloader />
-            <Cursor />
-            <Header />
-            <main>{children}</main>
-            <Footer />
+            <Casca topo={<><Preloader /><Cursor /><Header /></>} rodape={<Footer />}>{children}</Casca>
           </MotionProvider>
         </LanguageProvider>
-        <Analytics />
       </body>
     </html>
   );

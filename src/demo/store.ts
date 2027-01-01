@@ -1,0 +1,209 @@
+// Dados da versão de teste: tudo fictício, guardado só no aparelho de quem testa.
+export type Lang = 'PT' | 'EN' | 'JP';
+export type Txt = [pt: string, en: string, jp: string];
+export const tx = (t: Txt, l: Lang) => t[l === 'PT' ? 0 : l === 'EN' ? 1 : 2];
+
+export type Tipo = 'esporte' | 'show' | 'musical' | 'outro';
+export type Horas = 'h4' | 'h6' | 'h8' | 'ns';
+export type Status = 'novo' | 'faixa' | 'falta' | 'recusado' | 'aceito' | 'estudo' | 'proposta' | 'reservado' | 'encerrado' | 'desistiu';
+export type Verba = 'a' | 'b' | 'c' | 'ns';
+
+export interface Pedido {
+  id: string; criado: number; lang: Lang; exemplo?: boolean;
+  tipo: Tipo; nome: string; empresa: string; fases: string[]; material: string[];
+  ini: string; fim: string; dias: number; cidade: string; horas: Horas; flex: string;
+  idiomas: string[]; formato: string[]; quem: string[];
+  verba: Verba; decide: string;
+  contato: string; email: string; whats: string; indicacao: string;
+  status: Status; lido?: boolean; mexeu: number;
+  faixa?: [number, number]; validade?: number; msg?: string; perguntas?: string[]; respondeu?: boolean; motivo?: string;
+  estudo?: number; total?: number; sinal?: number; aceite?: number; final?: number;
+}
+export interface Trabalho { id: string; nome: string; tipo: Exclude<Tipo, 'outro'>; dias: number; idiomas: number; horas: Horas; viagem: boolean; valor: number; origem: 'antigo' | 'correcao' | 'final' }
+export interface Aula { id: string; criado: number; idioma: string; para: string; nivel: string; quando: string; nome: string; indicacao: string; dia: string; hora: string; valor: number }
+export interface Estado { v: 1; pedidos: Pedido[]; trabalhos: Trabalho[]; aulas: Aula[]; aceita: Record<Tipo, boolean>; estudo: number; conversa: number; viagem: number; conta: '' | 'johnny' | 'marcos'; aparelho: boolean }
+
+/* ---------- opções do formulário ---------- */
+export type Op = { k: string; l: Txt; s?: Txt };
+export const TIPOS: (Op & { k: Tipo })[] = [
+  { k: 'esporte', l: ['Esporte', 'Sports', 'スポーツ'], s: ['Jogo, delegação, coletiva', 'Match, delegation, press conference', '試合、選手団、記者会見'] },
+  { k: 'show', l: ['Show ou concerto', 'Concert', 'コンサート'], s: ['Turnê, passagem de som, camarim', 'Tour, sound check, backstage', 'ツアー、サウンドチェック、楽屋'] },
+  { k: 'musical', l: ['Musical', 'Musical theatre', 'ミュージカル'], s: ['Audição, ensaio, estreia', 'Audition, rehearsal, opening night', 'オーディション、稽古、初日'] },
+  { k: 'outro', l: ['Outro evento', 'Other event', 'その他のイベント'], s: ['Palestra, feira, corporativo', 'Lecture, trade fair, corporate', '講演、展示会、企業イベント'] },
+];
+export const FASES: Record<Tipo, Op[]> = {
+  esporte: [{ k: 'jogo', l: ['Jogo', 'Match', '試合'] }, { k: 'treino', l: ['Treino', 'Training', '練習'] }, { k: 'coletiva', l: ['Coletiva', 'Press conference', '記者会見'] }, { k: 'delegacao', l: ['Delegação', 'Delegation', '選手団'] }],
+  show: [{ k: 'ensaio', l: ['Ensaio', 'Rehearsal', 'リハーサル'] }, { k: 'som', l: ['Passagem de som', 'Sound check', 'サウンドチェック'] }, { k: 'show', l: ['Show', 'Show', '本番'] }, { k: 'entrevista', l: ['Entrevista', 'Interview', 'インタビュー'] }],
+  musical: [{ k: 'audicao', l: ['Audição', 'Audition', 'オーディション'] }, { k: 'ensaio', l: ['Ensaio', 'Rehearsal', '稽古'] }, { k: 'estreia', l: ['Estreia', 'Opening', '初日'] }, { k: 'temporada', l: ['Temporada', 'Run', '公演期間'] }],
+  outro: [],
+};
+export const MATERIAL: Op[] = [{ k: 'roteiro', l: ['Roteiro', 'Script', '台本'] }, { k: 'letras', l: ['Letras', 'Lyrics', '歌詞'] }, { k: 'cronograma', l: ['Cronograma', 'Schedule', 'スケジュール'] }, { k: 'nada', l: ['Ainda nada', 'Nothing yet', 'まだない'] }];
+export const HORAS: (Op & { k: Horas })[] = [{ k: 'h4', l: ['Até 4 h', 'Up to 4 h', '4時間まで'] }, { k: 'h6', l: ['De 4 a 6 h', '4 to 6 h', '4〜6時間'] }, { k: 'h8', l: ['De 6 a 8 h', '6 to 8 h', '6〜8時間'] }, { k: 'ns', l: ['Não sei', 'Not sure', '未定'] }];
+export const FLEX: Op[] = [{ k: 'nao', l: ['Não', 'No', 'いいえ'] }, { k: 'alguns', l: ['Alguns dias', 'A few days', '数日なら'] }, { k: 'sim', l: ['Sim', 'Yes', 'はい'] }];
+export const IDIOMAS: Op[] = [{ k: 'pt', l: ['Português', 'Portuguese', 'ポルトガル語'] }, { k: 'es', l: ['Espanhol', 'Spanish', 'スペイン語'] }, { k: 'en', l: ['Inglês', 'English', '英語'] }, { k: 'ja', l: ['Japonês', 'Japanese', '日本語'] }];
+export const FORMATO: Op[] = [{ k: 'simul', l: ['Simultânea', 'Simultaneous', '同時通訳'] }, { k: 'consec', l: ['Consecutiva', 'Consecutive', '逐次通訳'] }, { k: 'ns', l: ['Não sei a diferença', 'Not sure of the difference', '違いがわからない'] }];
+export const QUEM: Op[] = [{ k: 'direcao', l: ['Direção', 'Direction', '演出・監督'] }, { k: 'elenco', l: ['Elenco ou atletas', 'Cast or athletes', '出演者・選手'] }, { k: 'tecnica', l: ['Equipe técnica', 'Technical crew', '技術スタッフ'] }, { k: 'imprensa', l: ['Imprensa', 'Press', '報道陣'] }];
+export const VERBA: (Op & { k: Verba; max: number })[] = [
+  { k: 'a', max: 5000, l: ['Até R$ 5.000', 'Up to R$ 5,000', '5,000レアルまで'] },
+  { k: 'b', max: 15000, l: ['De R$ 5.000 a R$ 15.000', 'R$ 5,000 to R$ 15,000', '5,000〜15,000レアル'] },
+  { k: 'c', max: Infinity, l: ['Acima de R$ 15.000', 'Over R$ 15,000', '15,000レアル以上'] },
+  { k: 'ns', max: Infinity, l: ['Ainda não sei', 'Not sure yet', 'まだわからない'] },
+];
+export const DECIDE: Op[] = [{ k: 'semana', l: ['Esta semana', 'This week', '今週'] }, { k: 'mes', l: ['Este mês', 'This month', '今月'] }, { k: 'sem', l: ['Sem data', 'No date yet', '未定'] }];
+export const PERGUNTAS: Op[] = [
+  { k: 'datas', l: ['Datas certas', 'Exact dates', '正確な日程'] }, { k: 'horas', l: ['Horas por dia', 'Hours per day', '1日の時間'] }, { k: 'roteiro', l: ['Roteiro', 'Script', '台本'] },
+  { k: 'quem', l: ['Quem vai falar', 'Who will speak', '話す人'] }, { k: 'verba', l: ['Orçamento', 'Budget', '予算'] }, { k: 'hotel', l: ['Hospedagem', 'Accommodation', '宿泊'] },
+];
+export const MOTIVOS: Op[] = [
+  { k: 'area', l: ['Não é a minha área', '', ''], s: ['Palestra, seminário, corporativo', '', ''] },
+  { k: 'agenda', l: ['Agenda ocupada', '', ''], s: ['Oferece outra data', '', ''] },
+  { k: 'verba', l: ['Orçamento não fecha', '', ''], s: ['Agradece e encerra', '', ''] },
+];
+export const nomes = (ops: Op[], ks: string[], l: Lang = 'PT') => ks.map((k) => ops.find((o) => o.k === k)).filter((o): o is Op => !!o).map((o) => tx(o.l, l)).join(', ') || '–';
+
+/* ---------- formatos ---------- */
+export const rs = (n: number) => 'R$ ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+export const faixaTxt = (f: [number, number], l: Lang = 'PT') => (l === 'PT' ? `${rs(f[0])} a ${rs(f[1])}` : l === 'EN' ? `${rs(f[0]).replace(/\./g, ',')} to ${rs(f[1]).replace(/\./g, ',')}` : `${rs(f[0]).replace(/\./g, ',')}〜${rs(f[1]).replace(/\./g, ',')}`);
+export const dinheiro = (n: number, l: Lang) => (l === 'PT' ? rs(n) : rs(n).replace(/\./g, ','));
+export const dm = (iso: string) => { const p = iso.split('-'); return p.length === 3 ? `${p[2]}/${p[1]}` : '–'; };
+export const periodo = (p: Pick<Pedido, 'ini' | 'fim'>) => (p.ini === p.fim || !p.fim ? dm(p.ini) : `${dm(p.ini)} a ${dm(p.fim)}`);
+export const periodoL = (p: Pick<Pedido, 'ini' | 'fim'>, l: Lang) => { const a = periodo(p); return l === 'PT' ? a : l === 'EN' ? a.replace(' a ', ' to ') : a.replace(' a ', '〜'); };
+export const maisDias = (n: number) => { const d = new Date(Date.now() + n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+/* ---------- inteligência de preços ---------- */
+const FH: Record<Horas, number> = { h4: 0.8, h6: 1, h8: 1.25, ns: 1 };
+const fi = (n: number) => 1 + 0.2 * (Math.max(2, n) - 2);
+const arred = (n: number) => Math.round(n / 100) * 100;
+export const fora = (cidade: string) => !/s[aã]o paulo|サンパウロ/i.test(cidade);
+export interface Sugestao { faixa: [number, number]; base: number; viagem: number; comparados: { t: Trabalho; rotulo: string }[]; confianca: string; pesou: string }
+
+export function sugerir(e: Estado, p: Pedido): Sugestao {
+  const tipo = p.tipo === 'outro' ? 'show' : p.tipo;
+  const nI = p.idiomas.length;
+  // Valor de um dia padrão em cada trabalho antigo, sem viagem, e quanto ele se parece com o pedido.
+  const l = e.trabalhos.filter((t) => t.tipo === tipo).map((t) => {
+    const dia = (t.valor - (t.viagem ? e.viagem : 0)) / (t.dias * FH[t.horas] * fi(t.idiomas));
+    const longe = Math.abs(Math.log(t.dias / p.dias)) * 1.5 + Math.abs(t.idiomas - nI) * 0.5 + Math.abs(FH[t.horas] - FH[p.horas]);
+    return { t, dia, peso: (t.origem === 'antigo' ? 1 : 2.5) / (0.35 + longe) };
+  }).sort((a, b) => b.peso - a.peso);
+  const soma = l.reduce((s, x) => s + x.peso, 0);
+  const base = soma ? l.reduce((s, x) => s + x.dia * x.peso, 0) / soma : 1000;
+  const viagem = fora(p.cidade) ? e.viagem : 0;
+  const v = base * p.dias * FH[p.horas] * fi(nI) + viagem;
+  const folga = l.length >= 3 ? 0.08 : 0.15;
+  const pesou = [`${p.dias} ${p.dias === 1 ? 'dia' : 'dias'}`, `${nI} ${nI === 1 ? 'idioma' : 'idiomas'}`, nomes(HORAS, [p.horas]).toLowerCase() + ' por dia'];
+  if (viagem) pesou.push('viagem');
+  return {
+    faixa: [arred(v * (1 - folga)), Math.max(arred(v * (1 + folga)), arred(v * (1 - folga)) + 100)],
+    base: Math.round(base / 10) * 10, viagem,
+    comparados: l.slice(0, 3).map(({ t }) => ({ t, rotulo: t.origem === 'correcao' ? 'Sua correção' : t.dias > p.dias * 1.15 ? 'Maior' : t.dias < p.dias * 0.8 ? 'Menor' : 'Parecido' })),
+    confianca: l.length >= 4 ? 'alta' : l.length >= 2 ? 'média' : 'baixa', pesou: pesou.join(', '),
+  };
+}
+
+export type Selo = { t: string; c: 'ok' | 'am' | 'cz' };
+export function selo(e: Estado, p: Pedido): Selo {
+  if (p.tipo === 'outro' || p.motivo === 'filtro') return { t: 'Fora do perfil', c: 'cz' };
+  if (p.horas === 'ns' || p.material.includes('nada')) return { t: 'Falta informação', c: 'am' };
+  const max = VERBA.find((v) => v.k === p.verba)!.max;
+  if (max < sugerir(e, p).faixa[0]) return { t: 'Orçamento curto', c: 'am' };
+  return { t: 'Combina', c: 'ok' };
+}
+export const SITUACAO: Record<Status, string> = { novo: 'Responder', faixa: 'Faixa enviada', falta: 'Aguardando o cliente', recusado: 'Recusado', aceito: 'Aceitou a faixa', estudo: 'Estudo pago: fazer proposta', proposta: 'Proposta enviada', reservado: 'Data reservada', encerrado: 'Concluído', desistiu: 'Cliente não seguiu' };
+export const suaVez = (p: Pedido) => p.status === 'novo' || p.status === 'estudo' || p.status === 'reservado';
+export const temEstudo = (p: Pedido) => p.material.includes('roteiro') || p.material.includes('letras');
+
+/* ---------- textos que o cliente recebe ---------- */
+const nome1 = (p: Pedido) => p.contato.trim().split(' ')[0] || 'Olá';
+export function textoFaixa(p: Pedido, f: [number, number], dias: number): string {
+  const est = temEstudo(p);
+  return tx([
+    `${nome1(p)}, obrigado pelo convite. Um projeto como este fica entre ${faixaTxt(f).replace(' a ', ' e ')}. ${est ? 'Se fizer sentido, o próximo passo é o estudo do material. Depois dele, mando a proposta detalhada.' : 'Se fizer sentido, mando a proposta detalhada em seguida.'} Este valor vale por ${dias} dias.`,
+    `${nome1(p)}, thank you for the invitation. A project like this costs ${faixaTxt(f, 'EN')}. ${est ? 'If that works for you, the next step is studying the material. After that, I will send a detailed proposal.' : 'If that works for you, I will send a detailed proposal next.'} This range is valid for ${dias} days.`,
+    `${nome1(p)}様、ご依頼ありがとうございます。今回のような案件の目安は${faixaTxt(f, 'JP')}です。${est ? 'ご予算に合うようでしたら、次に資料の事前準備を行い、その後、詳しいお見積もりをお送りします。' : 'ご予算に合うようでしたら、続けて詳しいお見積もりをお送りします。'}この金額の有効期間は${dias}日間です。`,
+  ], p.lang);
+}
+export function textoFalta(p: Pedido, ks: string[]): string {
+  const l = nomes(PERGUNTAS, ks, p.lang).toLowerCase();
+  return tx([`${nome1(p)}, para eu dizer a faixa certa, falta saber: ${l}.`, `${nome1(p)}, to give you the right range, I still need: ${l}.`, `${nome1(p)}様、正確な目安をお伝えするために、次の点を教えてください：${l}。`], p.lang);
+}
+export function textoRecusa(p: Pedido, k: string): string {
+  const n = nome1(p);
+  const m: Record<string, Txt> = {
+    area: [`${n}, obrigado por lembrar de mim. Hoje eu me dedico a esportes, shows e musicais, então este projeto pede outro profissional. Desejo um ótimo evento.`, `${n}, thank you for thinking of me. Today I focus on sports, concerts and musicals, so this project calls for another professional. I wish you a great event.`, `${n}様、お声がけありがとうございます。現在はスポーツ、コンサート、ミュージカルを専門としており、今回は別の通訳者の方が適していると思います。ご成功をお祈りしております。`],
+    agenda: [`${n}, obrigado por lembrar de mim. Nestas datas já estou comprometido. Se o calendário mudar, me avise.`, `${n}, thank you for thinking of me. I am already booked on these dates. If the schedule changes, please let me know.`, `${n}様、お声がけありがとうございます。あいにくこの日程は先約がございます。日程が変わりましたら、ぜひお知らせください。`],
+    verba: [`${n}, obrigado pelo convite. Com o orçamento previsto eu não consigo entregar o trabalho como ele merece. Fico à disposição para um próximo projeto.`, `${n}, thank you for the invitation. With the planned budget I could not deliver the work it deserves. I hope we can work together on a future project.`, `${n}様、ご依頼ありがとうございます。ご予算の範囲では十分なお仕事をお届けすることが難しい状況です。また次の機会にご一緒できれば幸いです。`],
+  };
+  return tx(m[k], p.lang);
+}
+
+/* ---------- exemplos ---------- */
+export const exemplo = (tipo: Exclude<Tipo, 'outro'> = 'musical'): Omit<Pedido, 'id' | 'criado' | 'mexeu' | 'status' | 'lang'> => {
+  const c = { flex: 'alguns', decide: 'mes', email: 'carla@exemplo.com', whats: '(11) 90000-0000' };
+  if (tipo === 'esporte') return { ...c, tipo, nome: 'Copa Litoral', empresa: 'Liga Exemplo', fases: ['jogo', 'coletiva'], material: ['cronograma'], ini: '2027-06-03', fim: '2027-06-09', dias: 7, cidade: 'Santos, SP', horas: 'h6', idiomas: ['pt', 'es', 'ja'], formato: ['consec'], quem: ['elenco', 'imprensa'], verba: 'b', contato: 'Renato Alves', indicacao: 'Um preparador físico' };
+  if (tipo === 'show') return { ...c, tipo, nome: 'Turnê de inverno', empresa: 'Norte Produções', fases: ['som', 'show'], material: ['cronograma'], ini: '2027-07-10', fim: '2027-07-22', dias: 6, cidade: 'Três cidades', horas: 'h8', idiomas: ['pt', 'en'], formato: ['consec'], quem: ['elenco', 'tecnica'], verba: 'b', contato: 'Júlia Prado', indicacao: 'Uma produtora' };
+  return { ...c, tipo, nome: 'Noite de Estreia', empresa: 'Aurora Produções', fases: ['ensaio', 'estreia'], material: ['roteiro', 'letras'], ini: '2027-04-12', fim: '2027-04-30', dias: 12, cidade: 'São Paulo, SP', horas: 'h6', idiomas: ['pt', 'en'], formato: ['simul', 'consec'], quem: ['direcao', 'elenco', 'imprensa'], verba: 'b', contato: 'Carla Menezes', indicacao: 'Um diretor musical' };
+};
+
+export function inicial(): Estado {
+  const h = 36e5, n = Date.now();
+  const t = (id: string, nome: string, tipo: Trabalho['tipo'], dias: number, idiomas: number, horas: Horas, viagem: boolean, valor: number): Trabalho => ({ id, nome, tipo, dias, idiomas, horas, viagem, valor, origem: 'antigo' });
+  return {
+    v: 1, conta: '', aparelho: true, estudo: 600, conversa: 250, viagem: 900,
+    aceita: { esporte: true, show: true, musical: true, outro: false },
+    trabalhos: [
+      t('m1', 'Musical A', 'musical', 10, 2, 'h6', false, 9500), t('m2', 'Musical B', 'musical', 14, 3, 'h6', false, 16500), t('m3', 'Audição C', 'musical', 3, 2, 'h8', false, 3900), t('m4', 'Musical D', 'musical', 20, 2, 'h6', false, 17800),
+      t('e1', 'Torneio A', 'esporte', 8, 3, 'h6', true, 10900), t('e2', 'Coletiva B', 'esporte', 1, 2, 'h4', false, 950), t('e3', 'Delegação C', 'esporte', 5, 2, 'h8', true, 7500),
+      t('s1', 'Show A', 'show', 2, 2, 'h8', false, 2700), t('s2', 'Turnê B', 'show', 7, 2, 'h8', true, 9700), t('s3', 'Concerto C', 'show', 4, 2, 'h6', false, 4300),
+    ],
+    aulas: [],
+    pedidos: [
+      { ...exemplo('musical'), id: 'ex1', exemplo: true, criado: n - 2 * h, mexeu: n - 2 * h, lang: 'PT', status: 'novo' },
+      { ...exemplo('esporte'), id: 'ex2', exemplo: true, criado: n - 26 * h, mexeu: n - 20 * h, lang: 'PT', status: 'falta', horas: 'ns', perguntas: ['horas', 'hotel'], msg: 'Renato, para eu dizer a faixa certa, falta saber: horas por dia, hospedagem.', lido: true },
+      { ...exemplo('show'), id: 'ex3', exemplo: true, criado: n - 50 * h, mexeu: n - 48 * h, lang: 'PT', status: 'faixa', faixa: [8000, 9400], validade: 7, msg: 'Júlia, obrigado pelo convite. Um projeto como este fica entre R$ 8.000 e R$ 9.400. Se fizer sentido, mando a proposta detalhada em seguida. Este valor vale por 7 dias.', lido: true },
+      { ...exemplo('show'), id: 'ex4', exemplo: true, tipo: 'outro', nome: 'Semana de Vendas', empresa: 'Empresa Exemplo', fases: [], material: [], ini: '2027-05-02', fim: '2027-05-02', dias: 1, cidade: 'Campinas, SP', contato: 'Paulo Dias', criado: n - 70 * h, mexeu: n - 70 * h, lang: 'PT', status: 'recusado', motivo: 'filtro', lido: true },
+    ],
+  };
+}
+
+/* ---------- guardar e avisar as outras telas ---------- */
+const CHAVE = 'ji-teste-v1';
+let atual: Estado | null = null;
+const ouvintes = new Set<() => void>();
+const avisar = () => ouvintes.forEach((f) => f());
+
+function ler(): Estado {
+  try {
+    const s = JSON.parse(localStorage.getItem(CHAVE) ?? 'null');
+    if (s?.v === 1) return s;
+  } catch { /* navegação privada */ }
+  const s = inicial();
+  try { localStorage.setItem(CHAVE, JSON.stringify(s)); } catch { /* ignora */ }
+  return s;
+}
+export const estado = () => (atual ??= ler());
+export function mudar(f: (e: Estado) => Estado) {
+  atual = f(atual ? ler() : estado());
+  try { localStorage.setItem(CHAVE, JSON.stringify(atual)); } catch { /* ignora */ }
+  avisar();
+}
+export function assinar(f: () => void) {
+  ouvintes.add(f);
+  const s = (e: StorageEvent) => { if (e.key === CHAVE || e.key === null) { atual = ler(); f(); } };
+  window.addEventListener('storage', s);
+  return () => { ouvintes.delete(f); window.removeEventListener('storage', s); };
+}
+export const mudarPedido = (id: string, x: Partial<Pedido>) => mudar((e) => ({ ...e, pedidos: e.pedidos.map((p) => (p.id === id ? { ...p, mexeu: Date.now(), ...x } : p)) }));
+export function criar(d: Omit<Pedido, 'id' | 'criado' | 'mexeu' | 'status'>): string {
+  const n = Date.now(), id = 'p' + n.toString(36);
+  mudar((e) => {
+    const aceito = e.aceita[d.tipo];
+    return { ...e, pedidos: [{ ...d, id, criado: n, mexeu: n, status: aceito ? 'novo' : 'recusado', motivo: aceito ? undefined : 'filtro' }, ...e.pedidos] };
+  });
+  return id;
+}
+export const aprender = (p: Pedido, valor: number, origem: 'correcao' | 'final') => mudar((e) => ({
+  ...e,
+  trabalhos: [...e.trabalhos.filter((t) => t.id !== 'a-' + p.id), { id: 'a-' + p.id, nome: p.nome, tipo: p.tipo === 'outro' ? 'show' : p.tipo, dias: p.dias, idiomas: p.idiomas.length, horas: p.horas, viagem: fora(p.cidade), valor, origem }],
+}));
+export const recomecar = () => mudar((e) => ({ ...inicial(), conta: e.conta }));

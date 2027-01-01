@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useLanguage } from '@/context/LanguageContext';
 import Mask from '@/components/motion/Mask';
 import Pic from '@/components/motion/Pic';
-import { Arrow, ArrowLeft, WHATSAPP } from '@/components/Flags';
+import { Arrow, ArrowLeft } from '@/components/Flags';
+import { useT } from '@/demo/ui';
 import { homeFilm, trustNames, testimonialExcerpts, shortRoles } from '@/data/ui';
 import { testimonialsData } from '@/data/testimonials';
 import { motion, onFrame, pinProgress, clamp } from '@/lib/motion';
@@ -301,6 +302,7 @@ export function CtaGrow() {
   const sec = useRef<HTMLElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const mag = useRef<HTMLAnchorElement>(null);
+  const { t: tt } = useT();
   useEffect(() => onFrame(({ w, h }) => {
     const s = sec.current, c = box.current;
     if (!s || !c || w <= 760 || motion.reduced) return;
@@ -330,7 +332,7 @@ export function CtaGrow() {
           <div className="cta-ji" aria-hidden="true">JI</div>
           <div className="cta-in">
             <div><div className="tag">{t.ui.ctaTag}</div><h2 className="cta-big">{t.ui.ctaTitle}</h2></div>
-            <a className="mag" ref={mag} href={WHATSAPP} target="_blank" rel="noopener noreferrer">{t.header.contact}</a>
+            <Link className="mag" ref={mag} href="/pedir">{tt('Pedir proposta', 'Request a quote', 'お見積もり依頼')}</Link>
           </div>
         </div>
       </div>

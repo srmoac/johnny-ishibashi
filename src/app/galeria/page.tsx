@@ -35,6 +35,14 @@ export default function GaleriaPage() {
     { id: 'links', label: t.galleryPage.tabLinks, count: linksData.length },
   ];
 
+  // Abre direto na aba pedida pelo menu (#certificados, #links).
+  useEffect(() => {
+    const f = () => { const h = window.location.hash; setActiveTab(h === '#certificados' ? 'certificates' : h === '#links' ? 'links' : 'photos'); };
+    f();
+    window.addEventListener('ji-aba', f);
+    return () => window.removeEventListener('ji-aba', f);
+  }, []);
+
   // Barra verde desliza até a aba ativa.
   useEffect(() => {
     const place = () => {

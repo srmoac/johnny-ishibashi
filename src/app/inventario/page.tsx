@@ -18,6 +18,14 @@ export default function InventarioPage() {
     return c?.specialties ? c.specialties[language].length : c?.items.length ?? 0;
   };
 
+  // Abre direto na área pedida pelo menu (#artistica, #midia...).
+  useEffect(() => {
+    const f = () => { const h = window.location.hash.slice(1); if (inventoryData.some((c) => c.id === h)) setActiveCategory(h); };
+    f();
+    window.addEventListener('ji-aba', f);
+    return () => window.removeEventListener('ji-aba', f);
+  }, []);
+
   // A linha verde da trajetória cresce conforme a rolagem.
   useEffect(() => onFrame(({ h }) => {
     const l = line.current;

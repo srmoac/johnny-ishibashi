@@ -1,0 +1,80 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import Mask from '@/components/motion/Mask';
+import Pic from '@/components/motion/Pic';
+import { Arrow } from '@/components/Flags';
+import { inventoryData } from '@/data/inventory';
+import { testimonialExcerpts, shortRoles } from '@/data/ui';
+import { useT } from '@/demo/ui';
+
+// Trabalhos que já estão no inventário do site atual.
+const pegar = (cat: string, inicio: string[]) => inventoryData.find((c) => c.id === cat)!.items.filter((i) => inicio.some((s) => i.title.PT.startsWith(s)));
+const ESPORTE = pegar('esportiva', ['J-League', 'Copa do Mundo de Clubes', 'Rugby World Cup', 'Jogos Olímpicos']);
+const PALCO = pegar('artistica', ['Produções da Broadway', 'FUERZA', 'La Cage', 'Kinky Boots']);
+
+export default function Esportes() {
+  const { t, l } = useT();
+  const pedir = <Link className="btn" href="/pedir"><span>{t('Pedir proposta', 'Request a quote', 'お見積もり依頼')}</span><Arrow /></Link>;
+  return (
+    <>
+      <section className="s-hero">
+        <div>
+          <div className="tag" data-r>{t('Esportes e palcos', 'Sports and stage', 'スポーツ・舞台')}</div>
+          <Mask as="h1" className="s-h1" text={t('No vestiário, na coxia e na coletiva.', 'In the locker room, backstage and at the press conference.', 'ロッカールームも、舞台裏も、記者会見も。')} />
+          <p className="lead" data-r>{t('Eventos esportivos, shows, concertos e musicais. Cada projeto é estudado antes de o Johnny entrar em cena.', 'Sporting events, concerts and musicals. Every project is studied before Johnny steps in.', 'スポーツ、コンサート、ミュージカル。どの案件も、事前に準備してから臨みます。')}</p>
+          <div className="ctas" data-r>{pedir}<a className="ghost" href="#trabalhos"><span>{t('Ver trabalhos', 'See his work', '実績を見る')}</span></a></div>
+        </div>
+        <div className="s-foto"><i /><div><Pic src="/assets/foto75.jpeg" alt={t('Cadeira do intérprete no estádio', 'Interpreter’s seat at the stadium', 'スタジアムの通訳席')} sizes="(max-width: 900px) 100vw, 45vw" priority /></div></div>
+      </section>
+
+      <section className="s-sec s-off">
+        <div className="tag" data-r>{t('Onde ele atua', 'Where he works', '活動の場')}</div>
+        <Mask text={t('Três cenas, a mesma responsabilidade.', 'Three scenes, the same responsibility.', '三つの現場、同じ責任。')} />
+        <div className="s-tres">
+          {[[t('Esporte', 'Sports', 'スポーツ'), t('Delegações, comissão técnica, coletiva de imprensa e entrevista na beira do campo.', 'Delegations, coaching staff, press conferences and pitch-side interviews.', '選手団、コーチングスタッフ、記者会見、フィールドでのインタビュー。')],
+            [t('Shows e concertos', 'Concerts', 'コンサート'), t('Chegada do artista, passagem de som, camarim e conversa com a equipe técnica.', 'Artist arrival, sound check, backstage and talks with the technical crew.', 'アーティストの到着、サウンドチェック、楽屋、技術スタッフとの打ち合わせ。')],
+            [t('Musicais', 'Musicals', 'ミュージカル'), t('Audição, ensaio com direção estrangeira, montagem e noite de estreia.', 'Auditions, rehearsals with foreign directors, staging and opening night.', 'オーディション、海外演出家との稽古、仕込み、初日。')]].map(([a, b]) => <div key={a} className="s-cartao" data-r><i /><h3>{a}</h3><p>{b}</p></div>)}
+        </div>
+      </section>
+
+      <section className="s-sec" id="trabalhos">
+        <div className="tag" data-r>{t('Trabalhos', 'Work', '実績')}</div>
+        <Mask text={t('Quem já confiou.', 'Who has trusted him.', 'ご依頼いただいた実績。')} />
+        <div className="s-dois s-trab">
+          {[[t('Esporte', 'Sports', 'スポーツ'), ESPORTE], [t('Palcos', 'Stage', '舞台'), PALCO]].map(([h, li]) => (
+            <div key={h as string} data-r><h3>{h as string}</h3><ul>{(li as typeof ESPORTE).map((i) => <li key={i.title.PT}><b>{typeof i.year === 'string' ? i.year : i.year[l]}</b><span>{i.title[l].split('\n')[0].replace(/:$/, '')}</span></li>)}</ul></div>
+          ))}
+        </div>
+        <div className="s-fotos" data-r>
+          {[['29', 'Kinky Boots'], ['65', 'Rugby World Cup 2019'], ['73', t('Entrevista após o jogo', 'After-match interview', '試合後のインタビュー')]].map(([n, c]) => <figure key={n}><div><Pic src={`/assets/foto${n}.jpeg`} alt={c} sizes="(max-width: 760px) 90vw, 33vw" /></div><figcaption>{c}</figcaption></figure>)}
+        </div>
+        <Link className="lnk" href="/inventario"><span>{t('Ver inventário completo', 'See the full inventory', '経歴をすべて見る')}</span><Arrow /></Link>
+      </section>
+
+      <section className="s-sec s-escuro">
+        <div className="tag">{t('Como pedir', 'How to request', 'ご依頼の流れ')}</div>
+        <Mask text={t('Você sabe a faixa antes da proposta.', 'You know the range before the quote.', 'お見積もりの前に目安がわかります。')} />
+        <ol className="s-passos">
+          {[[t('Conte o projeto', 'Describe the project', '内容を伝える'), t('Um formulário de dois minutos, pelo celular.', 'A two-minute form, on your phone.', 'スマートフォンで2分のフォーム。')], [t('Receba a faixa', 'Get the range', '目安を受け取る'), t('Uma estimativa de investimento, com prazo de validade.', 'An estimated cost, with an expiry date.', '有効期限つきの料金目安。')], [t('Pague o estudo, se houver', 'Pay for the study, if any', '準備費（必要な場合）'), t('Só para projetos com roteiro ou letras. Se você fechar, é descontado do total.', 'Only for projects with a script or lyrics. Deducted from the total if you go ahead.', '台本や歌詞がある案件のみ。ご依頼の場合は総額から差し引きます。')], [t('Reserve a data', 'Reserve the date', '日程を確保する'), t('O sinal confirma o dia na agenda dele.', 'The deposit confirms the day in his schedule.', '手付金で日程が確定します。')]].map(([a, b], i) => <li key={a} data-r><b>{`0${i + 1}`}</b><h3>{a}</h3><p>{b}</p></li>)}
+        </ol>
+      </section>
+
+      <section className="s-sec s-off">
+        <blockquote className="s-cit" data-r>{testimonialExcerpts['ruy-ramos'][l]}</blockquote>
+        <p className="s-quem"><i>RR</i><span><b>Ruy Ramos</b>{shortRoles['ruy-ramos'][l]}</span></p>
+      </section>
+
+      <section className="s-sec">
+        <div className="tag" data-r>{t('Perguntas', 'Questions', 'よくある質問')}</div>
+        <Mask text={t('Antes de você perguntar.', 'Before you ask.', 'ご質問の前に。')} />
+        <dl className="s-faq">
+          {[[t('Quanto custa?', 'How much does it cost?', '料金は？'), t('Depende das datas, dos idiomas, das horas por dia e do estudo que o projeto pede. A faixa vem primeiro, sem custo.', 'It depends on the dates, languages, hours per day and the study the project needs. The range comes first, at no cost.', '日程、言語、1日の時間、必要な準備によって異なります。まず無料で目安をお伝えします。')], [t('Preciso mandar roteiro ou letras?', 'Do I need to send a script or lyrics?', '台本や歌詞は必要ですか？'), t('Ajuda muito. Quanto antes o material chega, melhor o preparo.', 'It helps a lot. The earlier the material arrives, the better the preparation.', '大変助かります。早くいただくほど、十分に準備できます。')], [t('Posso chamar no WhatsApp?', 'Can I use WhatsApp?', 'WhatsAppで連絡できますか？'), t('Se você já é cliente, sim. Para um projeto novo, o formulário é o caminho mais rápido.', 'If you are already a client, yes. For a new project, the form is the fastest way.', '既存のお客様は可能です。新しい案件はフォームが最も早い方法です。')]].map(([a, b]) => <div key={a} data-r><dt>{a}</dt><dd>{b}</dd></div>)}
+        </dl>
+      </section>
+
+      <section className="s-sec s-escuro s-fim"><Mask text={t('Tem estreia ou jogo marcado?', 'Is there an opening or a match ahead?', '初日や試合のご予定はありますか？')} /><Link className="s-claro" href="/pedir">{t('Pedir proposta', 'Request a quote', 'お見積もり依頼')}<Arrow /></Link></section>
+    </>
+  );
+}

@@ -4,9 +4,11 @@ import React from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/context/LanguageContext';
 import { WHATSAPP } from '@/components/Flags';
+import { useT } from '@/demo/ui';
 
 export default function Footer() {
   const { t } = useLanguage();
+  const { t: tt } = useT();
 
   return (
     <footer className="ft">
@@ -19,6 +21,8 @@ export default function Footer() {
           <h4>{t.footer.navigation}</h4>
           <ul>
             <li><Link href="/">{t.header.home}</Link></li>
+            <li><Link href="/esportes-e-palcos">{tt('Esportes e palcos', 'Sports and stage', 'スポーツ・舞台')}</Link></li>
+            <li><Link href="/aulas">{tt('Aulas', 'Lessons', 'レッスン')}</Link></li>
             <li><Link href="/inventario">{t.header.inventory}</Link></li>
             <li><Link href="/galeria">{t.header.gallery}</Link></li>
             <li><Link href="/depoimentos">{t.header.testimonials}</Link></li>
@@ -27,6 +31,7 @@ export default function Footer() {
         <div>
           <h4>{t.footer.contact}</h4>
           <ul>
+            <li><Link href="/pedir">{tt('Pedir proposta', 'Request a quote', 'お見積もり依頼')}</Link></li>
             <li>
               {/* TODO: inserir o endereço do LinkedIn do Johnny quando ele enviar */}
               <a href="#" target="_blank" rel="noopener noreferrer">
