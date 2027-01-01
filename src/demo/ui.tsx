@@ -2,14 +2,18 @@
 
 import React, { useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useLanguage } from '@/context/LanguageContext';
 import { assinar, estado, Estado, Op, Txt, tx } from '@/demo/store';
 
 const nada = () => null;
 export const useEstado = (): Estado | null => useSyncExternalStore<Estado | null>(assinar, estado, nada);
 export function useT() {
-  const { language } = useLanguage();
-  return { l: language, t: (pt: string, en: string, jp: string) => tx([pt, en, jp], language), x: (v: Txt) => tx(v, language) };
+  const { language: escolhida } = useLanguage();
+  // O lado do Johnny fica sempre em português, mesmo com o site em outro idioma.
+  const fixo = /^\/(painel|teste|apresentar)/.test(usePathname());
+  const language = fixo ? 'PT' : escolhida;
+  return { l: language as typeof escolhida, t: (pt: string, en: string, jp: string) => tx([pt, en, jp], language), x: (v: Txt) => tx(v, language) };
 }
 
 // Endereço depois do # (serve para o botão voltar do celular funcionar).
