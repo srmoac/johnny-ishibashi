@@ -158,7 +158,7 @@ export function inicial(): Estado {
     ],
     aulas: [],
     pedidos: [
-      { ...exemplo('musical'), id: 'ex1', exemplo: true, criado: n - 2 * h, mexeu: n - 2 * h, lang: 'PT', status: 'novo' },
+      { ...exemplo('musical'), nome: 'Cidade em Cena', contato: 'Bruno Lima', empresa: 'Produtora Exemplo', id: 'ex1', exemplo: true, criado: n - 2 * h, mexeu: n - 2 * h, lang: 'PT', status: 'novo' },
       { ...exemplo('esporte'), id: 'ex2', exemplo: true, criado: n - 26 * h, mexeu: n - 20 * h, lang: 'PT', status: 'falta', horas: 'ns', perguntas: ['horas', 'hotel'], msg: 'Renato, para eu dizer a faixa certa, falta saber: horas por dia, hospedagem.', lido: true },
       { ...exemplo('show'), id: 'ex3', exemplo: true, criado: n - 50 * h, mexeu: n - 48 * h, lang: 'PT', status: 'faixa', faixa: [8000, 9400], validade: 7, msg: 'Júlia, obrigado pelo convite. Um projeto como este fica entre R$ 8.000 e R$ 9.400. Se fizer sentido, mando a proposta detalhada em seguida. Este valor vale por 7 dias.', lido: true },
       { ...exemplo('show'), id: 'ex4', exemplo: true, tipo: 'outro', nome: 'Semana de Vendas', empresa: 'Empresa Exemplo', fases: [], material: [], ini: '2027-05-02', fim: '2027-05-02', dias: 1, cidade: 'Campinas, SP', contato: 'Paulo Dias', criado: n - 70 * h, mexeu: n - 70 * h, lang: 'PT', status: 'recusado', motivo: 'filtro', lido: true },

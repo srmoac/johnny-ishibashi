@@ -1,11 +1,21 @@
+import { createECDH } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { encrypt, vapid } from '@/demo/webpush';
 import { AVISO_PUB } from '@/demo/chave';
 
 export const maxDuration = 30;
+export const dynamic = 'force-dynamic';
 
 // Só os serviços de aviso da Apple, do Google, da Mozilla e da Microsoft.
 const HOSTS = [/(^|\.)push\.apple\.com$/, /^fcm\.googleapis\.com$/, /(^|\.)push\.services\.mozilla\.com$/, /(^|\.)notify\.windows\.com$/];
+
+// Confere se as duas metades da chave combinam (não mostra nenhuma).
+export async function GET() {
+  const priv = process.env.AVISO_CHAVE_PRIVADA;
+  let pronto = false;
+  try { const e = createECDH('prime256v1'); e.setPrivateKey(Buffer.from(priv ?? '', 'base64url')); pronto = e.getPublicKey().toString('base64url') === AVISO_PUB; } catch { /* sem chave */ }
+  return NextResponse.json({ pronto });
+}
 
 // Manda o aviso de volta para o próprio aparelho que pediu. Nada é guardado no servidor.
 export async function POST(req: Request) {

@@ -75,7 +75,7 @@ function Corpo({ p, estudo, t, l }: { p: Pedido; estudo: number; t: (a: string, 
   );
   if (p.status === 'proposta') return (
     <Tela tag={t('Proposta detalhada', 'Detailed quote', 'お見積もり')} titulo={t('Reserve as datas.', 'Reserve the dates.', '日程を確保する')}>
-      <Linhas l={[[t('Projeto', 'Project', 'プロジェクト'), p.nome], [t('Dias', 'Days', '日数'), `${p.dias}, ${nomes(HORAS, [p.horas], l)}`], ...(p.estudo ? [[t('Estudo já pago', 'Study already paid', '準備費（支払済）'), '– ' + dinheiro(p.estudo, l)] as [string, string]] : []), [t('Total', 'Total', '合計'), dinheiro(p.total ?? 0, l)], [t('Sinal', 'Deposit', '手付金'), dinheiro(p.sinal ?? 0, l)]]} />
+      <Linhas l={[[t('Nome', 'Name', '案件名'), p.nome], [t('Dias', 'Days', '日数'), `${p.dias}, ${nomes(HORAS, [p.horas], l)}`], [t('Projeto', 'Project fee', '料金'), dinheiro((p.total ?? 0) + (p.estudo ?? 0), l)], ...(p.estudo ? [[t('Estudo já pago', 'Study already paid', '準備費（支払済）'), '– ' + dinheiro(p.estudo, l)] as [string, string]] : []), [t('A pagar', 'To pay', 'お支払い額'), dinheiro(p.total ?? 0, l)], [t('Sinal', 'Deposit', '手付金'), dinheiro(p.sinal ?? 0, l)]]} />
       {etapa !== 'sinal' ? (
         <>
           <div className="d-contrato" tabIndex={0}>
