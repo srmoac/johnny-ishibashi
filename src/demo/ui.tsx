@@ -46,7 +46,8 @@ export function acompanhar(el: HTMLElement | null, topo = 84, ms = 380) {
     if (!vivo) return;
     const p = Math.min(1, Math.max(0, (agora - ini) / t)), e = 1 - Math.pow(1 - p, 4);
     const y = window.scrollY + el.getBoundingClientRect().top - (de + (topo - de) * e);
-    if (motion.lenis) motion.lenis.scrollTo(y, { immediate: true, force: true }); else window.scrollTo(0, y);
+    // A página cresce durante o movimento, então o limite da rolagem é medido de novo.
+    if (motion.lenis) { motion.lenis.resize(); motion.lenis.scrollTo(y, { immediate: true, force: true }); } else window.scrollTo(0, y);
     if (p < 1) requestAnimationFrame(quadro); else { window.removeEventListener('wheel', larga); window.removeEventListener('touchstart', larga); }
   };
   requestAnimationFrame(quadro);
