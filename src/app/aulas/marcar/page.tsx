@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { mudar, Op, rs, tx, Txt } from '@/demo/store';
+import { MES_EN, mudar, Op, rs, tx, Txt } from '@/demo/store';
 import { Bt, Caixa, Campo, Carregando, Chips, Feito, Grupo, Linhas, Pagar, Passos, Tela, Topo, useEstado, useT } from '@/demo/ui';
 
 const PARA: Op[] = [{ k: 'turne', l: ['Trabalho em turnê', 'Work on tour', 'ツアーでの仕事'] }, { k: 'clube', l: ['Clube ou seleção', 'Club or national team', 'クラブ・代表チーム'] }, { k: 'pais', l: ['Mudança de país', 'Moving abroad', '海外移住'] }, { k: 'outro', l: ['Outro', 'Other', 'その他'] }];
@@ -16,7 +16,7 @@ const dias = (): Op[] => {
     const d = new Date(Date.now() + i * 864e5), s = d.getDay();
     if (s === 0 || s === 6) continue;
     const n = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
-    r.push({ k: `${SEM[s][0]}, ${n}`, l: [`${SEM[s][0]}, ${n}`, `${SEM[s][1]}, ${n}`, `${n}（${SEM[s][2]}）`] });
+    r.push({ k: `${SEM[s][0]}, ${n}`, l: [`${SEM[s][0]}, ${n}`, `${SEM[s][1]}, ${d.getDate()} ${MES_EN[d.getMonth()]}`, `${d.getMonth() + 1}月${d.getDate()}日（${SEM[s][2]}）`] });
   }
   return r;
 };

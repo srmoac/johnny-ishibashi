@@ -67,7 +67,9 @@ export const faixaTxt = (f: [number, number], l: Lang = 'PT') => (l === 'PT' ? `
 export const dinheiro = (n: number, l: Lang) => (l === 'PT' ? rs(n) : rs(n).replace(/\./g, ','));
 export const dm = (iso: string) => { const p = iso.split('-'); return p.length === 3 ? `${p[2]}/${p[1]}` : '–'; };
 export const periodo = (p: Pick<Pedido, 'ini' | 'fim'>) => (p.ini === p.fim || !p.fim ? dm(p.ini) : `${dm(p.ini)} a ${dm(p.fim)}`);
-export const periodoL = (p: Pick<Pedido, 'ini' | 'fim'>, l: Lang) => { const a = periodo(p); return l === 'PT' ? a : l === 'EN' ? a.replace(' a ', ' to ') : a.replace(' a ', '〜'); };
+export const MES_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const dml = (iso: string, l: Lang) => { const [, m, d] = iso.split('-').map(Number); return l === 'EN' ? `${d} ${MES_EN[m - 1]}` : `${m}月${d}日`; };
+export const periodoL = (p: Pick<Pedido, 'ini' | 'fim'>, l: Lang) => (l === 'PT' ? periodo(p) : p.ini === p.fim || !p.fim ? dml(p.ini, l) : dml(p.ini, l) + (l === 'EN' ? ' to ' : '〜') + dml(p.fim, l));
 export const maisDias = (n: number) => { const d = new Date(Date.now() + n * 864e5); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 /* ---------- inteligência de preços ---------- */
