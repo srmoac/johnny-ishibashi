@@ -13,7 +13,7 @@ export default function MotionProvider({ children }: { children: React.ReactNode
 
   // Rolagem suave + um único laço de animação.
   useEffect(() => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = document.documentElement.hasAttribute('data-calmo');
     motion.reduced = reduced;
     const lenis = reduced ? null : new Lenis({ lerp: 0.085, smoothWheel: true });
     motion.lenis = lenis;

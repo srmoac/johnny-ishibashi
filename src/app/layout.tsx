@@ -9,6 +9,7 @@ import Cursor from "@/components/motion/Cursor";
 import MotionProvider from "@/components/motion/MotionProvider";
 import { LanguageProvider } from "@/context/LanguageContext";
 import Casca from "@/demo/Casca";
+import "@/marca/marca.css";
 import "@/demo/demo.css";
 
 // Fontes hospedadas no próprio site (sem depender do Google na hora do build).
@@ -45,7 +46,10 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, view
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${playfair.variable}`}>
+    <html lang="pt-BR" className={`${inter.variable} ${playfair.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: `if(matchMedia('(prefers-reduced-motion: reduce)').matches||/[?&]calmo=1/.test(location.search))document.documentElement.setAttribute('data-calmo','')` }} />
+      </head>
       <body className="ji">
         <noscript>
           <style>{`.pre{display:none}.mask .w>span,[data-r],.tl-it,.spec li,.gi,.lk{opacity:1!important;transform:none!important}.strips{display:none}`}</style>

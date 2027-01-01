@@ -1,31 +1,30 @@
 'use client';
 
-import React from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import React, { useEffect, useState } from 'react';
 import { recomecar, mudar } from '@/demo/store';
+import { Botao, aoTopo } from '@/demo/ui';
+import { Blocos, NomeBloco, Ponte } from '@/marca/Marca';
 
-const PASSOS = [
-  ['Faça um pedido como cliente', 'Toque em “Preencher tudo com um exemplo” e vá até o fim. Leva um minuto.', '/pedir', 'Ser o cliente'],
-  ['Responda como Johnny', 'Veja o aviso na tela bloqueada, abra o pedido e mande a faixa de preço.', '/painel#/aviso/ultimo', 'Ser o Johnny'],
-  ['Receba um aviso de verdade', 'Coloque o ícone no seu celular e simule um pedido com a tela bloqueada.', '/painel#/avisos', 'Ligar o aviso'],
-  ['Passeie pelo site', 'Tudo o que já existia continua lá. São novas: Esportes e palcos, e Aulas.', '/', 'Abrir o site'],
+const PASSOS: [NomeBloco, string, string, string, string][] = [
+  ['cliente', 'Peça como cliente', 'Toque em “Preencher com um exemplo” e veja o valor aparecer na hora.', '/pedir', 'Ser o cliente'],
+  ['musical', 'Aprove como Johnny', 'O pedido chega com o valor já aceito e a proposta pronta. É um toque.', '/painel#/aviso/ultimo', 'Ser o Johnny'],
+  ['data', 'Receba um aviso de verdade', 'Coloque o ícone no seu celular e simule um pedido com a tela bloqueada.', '/painel#/avisos', 'Ligar o aviso'],
+  ['esporte', 'Passeie pelo site', 'Tudo o que já existia continua lá. São novas: Esportes e palcos, e Aulas.', '/', 'Abrir o site'],
 ];
 
 export default function Teste() {
-  const rota = useRouter();
+  const [n, setN] = useState(0);
+  const [v, setV] = useState(0);
+  // A ponte se monta uma vez, pedra por pedra, quando a página abre.
+  useEffect(() => { const i = window.setTimeout(() => setN(5), 250); return () => window.clearTimeout(i); }, [v]);
   return (
-    <div className="d-app d-guia">
-      <div className="d-tela">
-        <div className="d-icone">JI</div>
-        <h1 className="d-h1">O seu site novo, para testar.</h1>
-        <p className="d-sub">Mexa à vontade. Nada aqui é de verdade: nomes, valores e pagamentos são inventados, e nenhuma mensagem é enviada.</p>
-        <ol className="d-roteiro">
-          {PASSOS.map(([a, b, h, c], i) => <li key={h}><b>{i + 1}</b><div><h2>{a}</h2><p>{b}</p><Link className="d-bt" href={h} onClick={() => { if (h.includes('avisos')) mudar((e) => ({ ...e, conta: e.conta || 'johnny' })); }}>{c}</Link></div></li>)}
-        </ol>
-        <p className="d-nota">O que você fizer fica guardado só neste aparelho.</p>
-        <button type="button" className="d-exemplo" onClick={() => { recomecar(); rota.push('/teste'); window.scrollTo(0, 0); }}>Recomeçar do zero</button>
-      </div>
+    <div className="g-guia">
+      <section className="g-capa">
+        <div><h1 className="d-h1">O seu site novo, para testar.</h1><p className="d-sub">Mexa à vontade. Nomes, valores e pagamentos são inventados, e nenhuma mensagem sai daqui.</p></div>
+        <Ponte escuro feitas={n} atual={false} rotulo="Ponte de pedra, o significado de Ishibashi" />
+      </section>
+      <ol className="g-lista">{PASSOS.map(([b, a, c, h, bt]) => <li key={h}><Blocos n={b} s={46} /><div><h2>{a}</h2><p>{c}</p></div><Botao tipo="linha" href={h} onClick={() => { if (h.includes('avisos')) mudar((e) => ({ ...e, conta: e.conta || 'johnny' })); }}>{bt}</Botao></li>)}</ol>
+      <div className="g-pe"><p className="d-nota">O que você fizer fica guardado só neste aparelho.</p><button type="button" className="b-texto" onClick={() => { recomecar(); setN(0); setV((x) => x + 1); aoTopo(); }}><span>Recomeçar do zero</span></button></div>
     </div>
   );
 }

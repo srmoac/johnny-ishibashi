@@ -5,7 +5,8 @@ export const tx = (t: Txt, l: Lang) => t[l === 'PT' ? 0 : l === 'EN' ? 1 : 2];
 
 export type Tipo = 'esporte' | 'show' | 'musical' | 'outro';
 export type Horas = 'h4' | 'h6' | 'h8' | 'ns';
-export type Status = 'novo' | 'faixa' | 'falta' | 'recusado' | 'aceito' | 'estudo' | 'proposta' | 'reservado' | 'encerrado' | 'desistiu';
+// novo = o cliente já aceitou a faixa (ou o valor ainda não aparece) e falta o sim do Johnny.
+export type Status = 'novo' | 'falta' | 'recusado' | 'proposta' | 'reservado' | 'encerrado' | 'desistiu';
 export type Verba = 'a' | 'b' | 'c' | 'ns';
 
 export interface Pedido {
@@ -16,12 +17,12 @@ export interface Pedido {
   verba: Verba; decide: string;
   contato: string; email: string; whats: string; indicacao: string;
   status: Status; lido?: boolean; mexeu: number;
-  faixa?: [number, number]; validade?: number; msg?: string; perguntas?: string[]; respondeu?: boolean; motivo?: string;
+  faixa?: [number, number]; validade?: number; enviado?: number; msg?: string; perguntas?: string[]; respondeu?: boolean; resposta?: string; motivo?: string;
   estudo?: number; total?: number; sinal?: number; aceite?: number; final?: number;
 }
 export interface Trabalho { id: string; nome: string; tipo: Exclude<Tipo, 'outro'>; dias: number; idiomas: number; horas: Horas; viagem: boolean; valor: number; origem: 'antigo' | 'correcao' | 'final' }
 export interface Aula { id: string; criado: number; idioma: string; para: string; nivel: string; quando: string; nome: string; indicacao: string; dia: string; hora: string; valor: number }
-export interface Estado { v: 1; pedidos: Pedido[]; trabalhos: Trabalho[]; aulas: Aula[]; aceita: Record<Tipo, boolean>; estudo: number; conversa: number; viagem: number; conta: '' | 'johnny' | 'marcos'; aparelho: boolean }
+export interface Estado { v: 2; faixaNaHora: boolean; sinal: number; validade: number; pedidos: Pedido[]; trabalhos: Trabalho[]; aulas: Aula[]; aceita: Record<Tipo, boolean>; estudo: number; conversa: number; viagem: number; conta: '' | 'johnny' | 'marcos'; aparelho: boolean }
 
 /* ---------- opções do formulário ---------- */
 export type Op = { k: string; l: Txt; s?: Txt };
@@ -77,16 +78,16 @@ const FH: Record<Horas, number> = { h4: 0.8, h6: 1, h8: 1.25, ns: 1 };
 const fi = (n: number) => 1 + 0.2 * (Math.max(2, n) - 2);
 const arred = (n: number) => Math.round(n / 100) * 100;
 export const fora = (cidade: string) => !/s[aã]o paulo|サンパウロ/i.test(cidade);
-export interface Sugestao { faixa: [number, number]; base: number; viagem: number; comparados: { t: Trabalho; rotulo: string }[]; confianca: string; pesou: string }
+export interface Sugestao { faixa: [number, number]; base: number; viagem: number; comparados: { t: Trabalho; rotulo: string }[]; confianca: string; pesou: string; certa: boolean }
 
-export function sugerir(e: Estado, p: Pedido): Sugestao {
+export function sugerir(e: Estado, p: Pick<Pedido, 'tipo' | 'idiomas' | 'dias' | 'horas' | 'cidade'>): Sugestao {
   const tipo = p.tipo === 'outro' ? 'show' : p.tipo;
   const nI = p.idiomas.length;
   // Valor de um dia padrão em cada trabalho antigo, sem viagem, e quanto ele se parece com o pedido.
   const l = e.trabalhos.filter((t) => t.tipo === tipo).map((t) => {
     const dia = (t.valor - (t.viagem ? e.viagem : 0)) / (t.dias * FH[t.horas] * fi(t.idiomas));
     const longe = Math.abs(Math.log(t.dias / p.dias)) * 1.5 + Math.abs(t.idiomas - nI) * 0.5 + Math.abs(FH[t.horas] - FH[p.horas]);
-    return { t, dia, peso: (t.origem === 'antigo' ? 1 : 2.5) / (0.35 + longe) };
+    return { t, dia, longe, peso: (t.origem === 'antigo' ? 1 : 2.5) / (0.35 + longe) };
   }).sort((a, b) => b.peso - a.peso);
   const soma = l.reduce((s, x) => s + x.peso, 0);
   const base = soma ? l.reduce((s, x) => s + x.dia * x.peso, 0) / soma : 1000;
@@ -99,6 +100,7 @@ export function sugerir(e: Estado, p: Pedido): Sugestao {
     faixa: [arred(v * (1 - folga)), Math.max(arred(v * (1 + folga)), arred(v * (1 - folga)) + 100)],
     base: Math.round(base / 10) * 10, viagem,
     comparados: l.slice(0, 3).map(({ t }) => ({ t, rotulo: t.origem === 'correcao' ? 'Sua correção' : t.dias > p.dias * 1.15 ? 'Maior' : t.dias < p.dias * 0.8 ? 'Menor' : 'Parecido' })),
+    certa: p.horas !== 'ns' && l.filter((x) => x.longe < 1.5).length >= 2,
     confianca: l.length >= 4 ? 'alta' : l.length >= 2 ? 'média' : 'baixa', pesou: pesou.join(', '),
   };
 }
@@ -111,23 +113,32 @@ export function selo(e: Estado, p: Pedido): Selo {
   if (max < sugerir(e, p).faixa[0]) return { t: 'Orçamento curto', c: 'am' };
   return { t: 'Combina', c: 'ok' };
 }
-export const SITUACAO: Record<Status, string> = { novo: 'Responder', faixa: 'Faixa enviada', falta: 'Aguardando o cliente', recusado: 'Recusado', aceito: 'Aceitou a faixa', estudo: 'Estudo pago: fazer proposta', proposta: 'Proposta enviada', reservado: 'Data reservada', encerrado: 'Concluído', desistiu: 'Cliente não seguiu' };
-export const suaVez = (p: Pedido) => p.status === 'novo' || p.status === 'estudo' || p.status === 'reservado';
+export const SITUACAO: Record<Status, string> = { novo: 'Falta o seu sim', falta: 'Esperando o cliente', recusado: 'Recusado', proposta: 'Esperando o cliente', reservado: 'Data reservada', encerrado: 'Concluído', desistiu: 'Não seguiu' };
+export const suaVez = (p: Pedido) => p.status === 'novo';
+// O que faz o celular do Johnny tocar: só um pedido pronto para aprovar e uma data reservada.
+export const avisa = (p: Pedido) => !p.lido && (p.status === 'novo' || p.status === 'reservado');
 export const temEstudo = (p: Pedido) => p.material.includes('roteiro') || p.material.includes('letras');
 
 /* ---------- textos que o cliente recebe ---------- */
 const nome1 = (p: Pedido) => p.contato.trim().split(' ')[0] || 'Olá';
-export function textoFaixa(p: Pedido, f: [number, number], dias: number): string {
-  const est = temEstudo(p);
+// A proposta que o site monta sozinho, a partir da faixa que o cliente já aceitou.
+export interface Proposta { total: number; estudo: number; sinal: number }
+export const valorSugerido = (e: Estado, p: Pedido) => { const f = p.faixa ?? sugerir(e, p).faixa; return Math.round((f[0] + f[1]) / 200) * 100; };
+export function montar(e: Estado, p: Pedido, total: number): Proposta {
+  const estudo = temEstudo(p) ? Math.min(e.estudo, total) : 0;
+  // O estudo entra dentro do sinal: um pagamento só, e ele continua valendo mesmo se o cliente desistir.
+  return { total, estudo, sinal: Math.min(total, Math.max(estudo, Math.round((total * e.sinal) / 100))) };
+}
+export function textoProposta(p: Pedido, total: number, dias: number): string {
   return tx([
-    `${nome1(p)}, obrigado pelo convite. Um projeto como este fica entre ${faixaTxt(f).replace(' a ', ' e ')}. ${est ? 'Se fizer sentido, o próximo passo é o estudo do material. Depois dele, mando a proposta detalhada.' : 'Se fizer sentido, mando a proposta detalhada em seguida.'} Este valor vale por ${dias} dias.`,
-    `${nome1(p)}, thank you for the invitation. A project like this costs ${faixaTxt(f, 'EN')}. ${est ? 'If that works for you, the next step is studying the material. After that, I will send a detailed proposal.' : 'If that works for you, I will send a detailed proposal next.'} This range is valid for ${dias} days.`,
-    `${nome1(p)}様、ご依頼ありがとうございます。今回のような案件の目安は${faixaTxt(f, 'JP')}です。${est ? 'ご予算に合うようでしたら、次に資料の事前準備を行い、その後、詳しいお見積もりをお送りします。' : 'ご予算に合うようでしたら、続けて詳しいお見積もりをお送りします。'}この金額の有効期間は${dias}日間です。`,
+    `${nome1(p)}, obrigado pelo convite. Posso fazer ${p.nome}, nas datas que você pediu, por ${dinheiro(total, 'PT')}. Abaixo estão o contrato e o sinal, que reserva a agenda. A proposta vale por ${dias} dias.`,
+    `${nome1(p)}, thank you for the invitation. I can take on ${p.nome}, on the dates you asked for, for ${dinheiro(total, 'EN')}. The contract and the deposit that reserves my schedule are below. This quote is valid for ${dias} days.`,
+    `${nome1(p)}様、ご依頼ありがとうございます。「${p.nome}」をご希望の日程で${dinheiro(total, 'JP')}にてお受けします。契約書と、日程を確保するための手付金は下記をご確認ください。お見積もりの有効期間は${dias}日間です。`,
   ], p.lang);
 }
 export function textoFalta(p: Pedido, ks: string[]): string {
   const l = nomes(PERGUNTAS, ks, p.lang).toLowerCase();
-  return tx([`${nome1(p)}, para eu dizer a faixa certa, falta saber: ${l}.`, `${nome1(p)}, to give you the right range, I still need: ${l}.`, `${nome1(p)}様、正確な目安をお伝えするために、次の点を教えてください：${l}。`], p.lang);
+  return tx([`${nome1(p)}, para eu mandar a proposta certa, falta saber: ${l}.`, `${nome1(p)}, to send you the right quote, I still need: ${l}.`, `${nome1(p)}様、正確な目安をお伝えするために、次の点を教えてください：${l}。`], p.lang);
 }
 export function textoRecusa(p: Pedido, k: string): string {
   const n = nome1(p);
@@ -151,7 +162,7 @@ export function inicial(): Estado {
   const h = 36e5, n = Date.now();
   const t = (id: string, nome: string, tipo: Trabalho['tipo'], dias: number, idiomas: number, horas: Horas, viagem: boolean, valor: number): Trabalho => ({ id, nome, tipo, dias, idiomas, horas, viagem, valor, origem: 'antigo' });
   return {
-    v: 1, conta: '', aparelho: true, estudo: 600, conversa: 250, viagem: 900,
+    v: 2, faixaNaHora: true, sinal: 30, validade: 7, conta: '', aparelho: true, estudo: 600, conversa: 250, viagem: 900,
     aceita: { esporte: true, show: true, musical: true, outro: false },
     trabalhos: [
       t('m1', 'Musical A', 'musical', 10, 2, 'h6', false, 9500), t('m2', 'Musical B', 'musical', 14, 3, 'h6', false, 16500), t('m3', 'Audição C', 'musical', 3, 2, 'h8', false, 3900), t('m4', 'Musical D', 'musical', 20, 2, 'h6', false, 17800),
@@ -160,16 +171,16 @@ export function inicial(): Estado {
     ],
     aulas: [],
     pedidos: [
-      { ...exemplo('musical'), nome: 'Cidade em Cena', contato: 'Bruno Lima', empresa: 'Produtora Exemplo', id: 'ex1', exemplo: true, criado: n - 2 * h, mexeu: n - 2 * h, lang: 'PT', status: 'novo' },
-      { ...exemplo('esporte'), id: 'ex2', exemplo: true, criado: n - 26 * h, mexeu: n - 20 * h, lang: 'PT', status: 'falta', horas: 'ns', perguntas: ['horas', 'hotel'], msg: 'Renato, para eu dizer a faixa certa, falta saber: horas por dia, hospedagem.', lido: true },
-      { ...exemplo('show'), id: 'ex3', exemplo: true, criado: n - 50 * h, mexeu: n - 48 * h, lang: 'PT', status: 'faixa', faixa: [8000, 9400], validade: 7, msg: 'Júlia, obrigado pelo convite. Um projeto como este fica entre R$ 8.000 e R$ 9.400. Se fizer sentido, mando a proposta detalhada em seguida. Este valor vale por 7 dias.', lido: true },
+      { ...exemplo('musical'), nome: 'Cidade em Cena', contato: 'Bruno Lima', empresa: 'Produtora Exemplo', id: 'ex1', exemplo: true, criado: n - 2 * h, mexeu: n - 2 * h, lang: 'PT', status: 'novo', faixa: [10500, 12300] },
+      { ...exemplo('esporte'), id: 'ex2', exemplo: true, criado: n - 26 * h, mexeu: n - 20 * h, lang: 'PT', status: 'falta', horas: 'ns', perguntas: ['horas', 'hotel'], msg: 'Renato, para eu mandar a proposta certa, falta saber: horas por dia, hospedagem.', lido: true },
+      { ...exemplo('show'), id: 'ex3', exemplo: true, criado: n - 50 * h, mexeu: n - 48 * h, lang: 'PT', status: 'proposta', faixa: [8000, 9400], total: 8700, estudo: 0, sinal: 2610, validade: 7, msg: 'Júlia, obrigado pelo convite. Posso fazer Turnê de inverno, nas datas que você pediu, por R$ 8.700. Abaixo estão o contrato e o sinal, que reserva a agenda. A proposta vale por 7 dias.', lido: true },
       { ...exemplo('show'), id: 'ex4', exemplo: true, tipo: 'outro', nome: 'Semana de Vendas', empresa: 'Empresa Exemplo', fases: [], material: [], ini: '2027-05-02', fim: '2027-05-02', dias: 1, cidade: 'Campinas, SP', contato: 'Paulo Dias', criado: n - 70 * h, mexeu: n - 70 * h, lang: 'PT', status: 'recusado', motivo: 'filtro', lido: true },
     ],
   };
 }
 
 /* ---------- guardar e avisar as outras telas ---------- */
-const CHAVE = 'ji-teste-v1';
+const CHAVE = 'ji-teste-v2';
 let atual: Estado | null = null;
 const ouvintes = new Set<() => void>();
 const avisar = () => ouvintes.forEach((f) => f());
@@ -177,7 +188,7 @@ const avisar = () => ouvintes.forEach((f) => f());
 function ler(): Estado {
   try {
     const s = JSON.parse(localStorage.getItem(CHAVE) ?? 'null');
-    if (s?.v === 1) return s;
+    if (s?.v === 2) return s;
   } catch { /* navegação privada */ }
   const s = inicial();
   try { localStorage.setItem(CHAVE, JSON.stringify(s)); } catch { /* ignora */ }
@@ -196,12 +207,9 @@ export function assinar(f: () => void) {
   return () => { ouvintes.delete(f); window.removeEventListener('storage', s); };
 }
 export const mudarPedido = (id: string, x: Partial<Pedido>) => mudar((e) => ({ ...e, pedidos: e.pedidos.map((p) => (p.id === id ? { ...p, mexeu: Date.now(), ...x } : p)) }));
-export function criar(d: Omit<Pedido, 'id' | 'criado' | 'mexeu' | 'status'>): string {
+export function criar(d: Omit<Pedido, 'id' | 'criado' | 'mexeu' | 'status'>, status: Status = 'novo'): string {
   const n = Date.now(), id = 'p' + n.toString(36);
-  mudar((e) => {
-    const aceito = e.aceita[d.tipo];
-    return { ...e, pedidos: [{ ...d, id, criado: n, mexeu: n, status: aceito ? 'novo' : 'recusado', motivo: aceito ? undefined : 'filtro' }, ...e.pedidos] };
-  });
+  mudar((e) => ({ ...e, pedidos: [{ ...d, id, criado: n, mexeu: n, status }, ...e.pedidos] }));
   return id;
 }
 export const aprender = (p: Pedido, valor: number, origem: 'correcao' | 'final') => mudar((e) => ({

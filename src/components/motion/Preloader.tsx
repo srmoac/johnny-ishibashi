@@ -14,7 +14,7 @@ export default function Preloader() {
 
   useEffect(() => {
     const html = document.documentElement;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = document.documentElement.hasAttribute('data-calmo');
     let seen = false;
     try { seen = sessionStorage.getItem('ji-intro') === '1'; sessionStorage.setItem('ji-intro', '1'); } catch { /* ignora */ }
     const duration = reduced ? 0 : seen ? 700 : 1900;

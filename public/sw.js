@@ -5,7 +5,7 @@ self.addEventListener('push', (e) => {
   let d = {};
   try { d = e.data.json(); } catch { /* aviso sem corpo */ }
   e.waitUntil(self.registration.showNotification(d.titulo || 'Pedido novo', {
-    body: d.texto || 'Combina com você. Toque para ver.',
+    body: d.texto || 'Já está pronto. Só falta o seu sim.',
     icon: '/icone-180.png', badge: '/icone-180.png', tag: d.id || 'pedido', data: { id: d.id || '' },
   }));
 });

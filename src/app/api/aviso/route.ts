@@ -34,7 +34,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, erro: 'servico-desconhecido' }, { status: 400 });
   }
   try {
-    const corpo = encrypt(Buffer.from(JSON.stringify({ titulo: 'Pedido novo', texto: 'Combina com você. Toque para ver.', id })), p256dh, auth);
+    const corpo = encrypt(Buffer.from(JSON.stringify({ titulo: 'Pedido novo', texto: 'Já está pronto. Só falta o seu sim.', id })), p256dh, auth);
     await new Promise((r) => setTimeout(r, espera * 1000));
     const r = await fetch(endpoint, {
       method: 'POST',

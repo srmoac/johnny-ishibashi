@@ -1,26 +1,31 @@
 'use client';
 
-// O lado do Johnny: pedidos, resposta em um toque, aviso e inteligência de preços.
+// O lado do Johnny: um aviso, uma página, um toque. O resto é exceção e abre no lugar.
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  aprender, criar, DECIDE, Estado, exemplo, faixaTxt, FASES, FORMATO, HORAS, IDIOMAS, MATERIAL, MOTIVOS, mudar, mudarPedido, nomes, Pedido, PERGUNTAS, periodo,
-  rs, selo, SITUACAO, suaVez, sugerir, textoFaixa, textoFalta, textoRecusa, TIPOS, Trabalho, VERBA, recomecar, Tipo,
+  aprender, avisa, DECIDE, Estado, exemplo, faixaTxt, FASES, FORMATO, HORAS, IDIOMAS, MATERIAL, montar, MOTIVOS, mudar, mudarPedido, nomes, Pedido, PERGUNTAS, periodo, QUEM,
+  rs, selo, SITUACAO, suaVez, sugerir, textoFalta, textoProposta, textoRecusa, TIPOS, Trabalho, valorSugerido, VERBA, recomecar, Tipo, temEstudo,
 } from '@/demo/store';
-import { Bt, Caixa, Campo, Carregando, Cartoes, Chips, Feito, Grupo, ir, Linhas, Tela, Topo, useEstado, useHash } from '@/demo/ui';
+import { Acao, Botao, Campo, Carregando, Chave, Contador, Grupo, ir, Linhas, Mais, Marcas, Outro, Recado, Regua, rolarAte, Topo, Trilho, useEstado, useHash, useLargo } from '@/demo/ui';
 import { ligar, mandar, situacao, SituacaoAviso } from '@/demo/avisos';
+import { pedras } from '@/demo/Ficha';
+import { Abre, Blocos, Icone, NomeBloco, Numero, Ponte, PonteMini, Selo, Sigla } from '@/marca/Marca';
+import type { NomeIcone } from '@/marca/icones';
 
-const quando = (n: number) => { const h = (Date.now() - n) / 36e5; return h < 0.05 ? 'Chegou agora' : h < 20 ? 'Chegou hoje' : h < 44 ? 'Chegou ontem' : `Há ${Math.round(h / 24)} dias`; };
+const quando = (n: number) => { const h = (Date.now() - n) / 36e5; return h < 0.05 ? 'agora' : h < 20 ? 'hoje' : h < 44 ? 'ontem' : `há ${Math.round(h / 24)} dias`; };
 const numero = (s: string) => Number(s.replace(/\D/g, '')) || 0;
-const IDIOMA_MSG = { PT: '', EN: 'O cliente escreveu em inglês, então a resposta vai em inglês.', JP: 'O cliente escreveu em japonês, então a resposta vai em japonês.' };
+const ptOps = (l: string[], f = (k: string) => k) => l.map((k) => ({ k, l: [f(k), f(k), f(k)] as [string, string, string] }));
+const MENU: [string, string, NomeIcone][] = [['', 'Pedidos', 'caixa'], ['precos', 'Preços', 'grafico'], ['aulas', 'Aulas', 'video'], ['ajustes', 'Ajustes', 'ajuste']];
 
 export default function Painel() {
   const e = useEstado();
   const h = useHash();
+  const largo = useLargo();
   const [novo, setNovo] = useState<string | null>(null);
   const visto = useRef(0);
 
-  // Chegou pedido em outra aba ou no outro celular da apresentação: mostra o aviso na hora.
-  const ultimo = e?.pedidos.find((p) => suaVez(p) && !p.lido);
+  // Chegou novidade em outra aba ou no outro celular da apresentação: mostra na hora.
+  const ultimo = e?.pedidos.find(avisa);
   const uId = ultimo?.id, uMexeu = ultimo?.mexeu ?? 0;
   useEffect(() => {
     if (!visto.current) { visto.current = Date.now() - 4000; }
@@ -34,23 +39,36 @@ export default function Painel() {
     return () => navigator.serviceWorker?.removeEventListener('message', f);
   }, []);
 
-  if (!e || !h) return <div className="d-app"><Topo titulo="Pedidos" /><Carregando /></div>;
-  const [, a, b, c] = h.split('/');
-  if (a === 'aviso' || a === 'bloqueado') return <Bloqueada id={a !== 'aviso' ? novo ?? '' : b === 'ultimo' ? e.pedidos.find((x) => x.status === 'novo')?.id ?? '' : b} />;
+  if (!e || !h) return <div className="p-app"><Topo titulo="Pedidos" /><Carregando /></div>;
+  const [, a, b] = h.split('/');
+  if (a === 'aviso' || a === 'bloqueado') return <Bloqueada e={e} id={a !== 'aviso' ? novo ?? '' : b === 'ultimo' ? e.pedidos.find(suaVez)?.id ?? '' : b} />;
   if (!e.conta) return <Entrar />;
+  const aba = a === 'p' ? '' : a === 'avisos' ? 'ajustes' : a;
   const p = a === 'p' ? e.pedidos.find((x) => x.id === b) : undefined;
-  const faixa = novo !== b || c ? e.pedidos.find((x) => x.id === novo && !x.lido) : undefined;
+  const aberto = p ?? (largo && !aba ? e.pedidos.find(suaVez) ?? e.pedidos[0] : undefined);
+  const chegou = novo && novo !== aberto?.id ? e.pedidos.find((x) => x.id === novo && avisa(x)) : undefined;
+  const i = Math.max(0, MENU.findIndex(([k]) => k === aba));
+  const n = e.pedidos.filter(suaVez).length;
   return (
-    <div className="d-app">
-      <Topo titulo="Pedidos" acao={a ? 'Voltar' : undefined} onAcao={() => ir(c && p ? `/p/${b}` : '/')} />
-      {faixa && <button type="button" className="d-banner" onClick={() => { setNovo(null); ir(`/p/${novo}`); }}><i>JI</i><span><b>{faixa.status === 'novo' && !faixa.respondeu ? 'Pedido novo' : 'Novidade em um pedido'}</b>Toque para ver.</span></button>}
-      {p ? <UmPedido key={p.id + (c ?? '')} e={e} p={p} v={c} /> : a === 'precos' ? <Precos e={e} /> : a === 'aulas' ? <Aulas e={e} /> : a === 'avisos' ? <Avisos /> : a === 'regras' ? <Regras e={e} /> : a === 'link' ? <LinkPronto /> : <Lista e={e} />}
-      {!a && <Menu />}
+    <div className="j-app" data-pedido={p ? '' : undefined}>
+      <nav className="j-nav" aria-label="Painel" style={{ '--i': i } as React.CSSProperties}>
+        <span className="j-marca"><Sigla s={40} /><b>{e.conta === 'marcos' ? 'Marcos, administrador' : 'Johnny Ishibashi'}</b></span>
+        <div><i aria-hidden="true" />{MENU.map(([k, t, ic]) => <button key={k} type="button" aria-current={k === aba ? 'page' : undefined} onClick={() => ir(`/${k}`)}><Icone n={ic} s={22} /><span>{t}</span>{!k && n > 0 && <em>{n}</em>}</button>)}</div>
+      </nav>
+      <div className="j-meio">
+        {p && !largo && <Topo titulo="Pedidos" sair="Voltar para a lista" onSair={() => ir('/')} />}
+        {chegou && <button type="button" className="j-chegou" onClick={() => { setNovo(null); ir(`/p/${chegou.id}`); }}><Sigla s={44} /><span><b>{chegou.status === 'reservado' ? 'Data reservada' : chegou.respondeu ? 'O cliente respondeu' : 'Pedido pronto para aprovar'}</b><small>{chegou.nome}</small></span><Icone n="seta" s={22} /></button>}
+        {!aba && <div className="j-duas">{(!p || largo) && <Lista e={e} ativo={aberto?.id} />}{aberto && <UmPedido key={aberto.id} e={e} p={aberto} />}</div>}
+        {aba === 'precos' && <Precos e={e} />}
+        {aba === 'aulas' && <Aulas e={e} />}
+        {aba === 'ajustes' && <Ajustes e={e} avisos={a === 'avisos'} />}
+      </div>
     </div>
   );
 }
 
-function Bloqueada({ id }: { id: string }) {
+/* ---------- celular bloqueado e entrada ---------- */
+function Bloqueada({ e, id }: { e: Estado; id: string }) {
   const [d, setD] = useState<Date | null>(null);
   useEffect(() => {
     const f = () => setD(new Date());
@@ -59,234 +77,274 @@ function Bloqueada({ id }: { id: string }) {
     const i = setInterval(f, 5000);
     return () => clearInterval(i);
   }, []);
-  const abrir = () => { mudar((e) => ({ ...e, conta: e.conta || 'johnny' })); ir(id ? `/p/${id}` : '/'); };
+  const p = e.pedidos.find((x) => x.id === id);
+  const abrir = () => { mudar((s) => ({ ...s, conta: s.conta || 'johnny' })); ir(id ? `/p/${id}` : '/'); };
   return (
-    <div className="d-lock">
-      <div><p>{d?.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p><strong>{d?.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</strong></div>
-      {id ? (
-        <div className="d-lock-b">
-          <button type="button" className="d-notif" onClick={abrir}><i>JI</i><span><small>Johnny Ishibashi<em>agora</em></small><b>Pedido novo</b>Combina com você. Toque para ver.</span></button>
-          <p>Toque no aviso. Na tela bloqueada não aparece valor nem nome de cliente.</p>
-        </div>
-      ) : <div className="d-lock-b"><p>Celular do Johnny. Quando o cliente enviar o pedido, o aviso aparece aqui.</p><button type="button" className="d-lock-s" onClick={abrir}>Abrir os pedidos</button></div>}
+    <div className="j-lock">
+      <div className="j-hora"><p>{d?.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p><strong>{d ? <Numero v={d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })} /> : ' '}</strong></div>
+      <Ponte escuro feitas={p ? pedras(p) : 0} atual={!!p} rotulo="Ponte do pedido" />
+      <div className="j-lock-b">
+        {p ? <button type="button" className="j-notif" onClick={abrir}><Sigla s={44} /><span><small>Johnny Ishibashi<em>agora</em></small><b>{p.status === 'reservado' ? 'Data reservada' : 'Pedido pronto para aprovar'}</b>{p.status === 'reservado' ? 'Contrato aceito e sinal pago.' : 'Só falta o seu sim.'}</span></button> : <p>Este é o celular do Johnny. Ele só toca quando um cliente já aceitou o valor.</p>}
+        {p ? <p>Toque no aviso. Aqui não aparece valor nem nome de cliente.</p> : <button type="button" className="b-claro" onClick={abrir}><span>Abrir os pedidos</span><i><Icone n="seta" s={20} /></i></button>}
+      </div>
     </div>
   );
 }
-
 function Entrar() {
   const entrar = (conta: 'johnny' | 'marcos') => mudar((e) => ({ ...e, conta }));
   return (
-    <div className="d-app">
-      <Tela titulo="Entre na sua conta." texto="Só na primeira vez. Depois ela fica aberta neste aparelho." pe={<><Bt onClick={() => entrar('johnny')}>Entrar como Johnny</Bt><Bt fraco onClick={() => entrar('marcos')}>Entrar como Marcos (administrador)</Bt></>}>
-        <div className="d-icone">JI</div>
-        <Linhas l={[['E-mail', 'johnny@exemplo.com'], ['Senha', '••••••••••']]} />
-        <p className="d-nota">Na versão de teste não precisa digitar nada: é só tocar em Entrar.</p>
-        <Caixa verde t="Só existem duas contas">A sua e a do Marcos, que cuida do site.</Caixa>
-      </Tela>
+    <div className="j-entrar">
+      <div><Ponte escuro feitas={0} atual={false} rotulo="Ponte" /></div>
+      <div>
+        <Sigla s={64} />
+        <h1 className="d-h1">Entre uma vez só.</h1>
+        <p className="d-sub">Depois a conta fica aberta neste aparelho. Só existem duas: a sua e a do Marcos, que cuida do site.</p>
+        <div className="p-pe"><Botao onClick={() => entrar('johnny')}>Entrar como Johnny</Botao><button type="button" className="b-texto" onClick={() => entrar('marcos')}><span>Entrar como Marcos</span></button></div>
+        <p className="d-nota">Na versão de teste não precisa digitar e-mail nem senha.</p>
+      </div>
     </div>
   );
 }
 
-function Lista({ e }: { e: Estado }) {
-  const l = [...e.pedidos].sort((x, y) => Number(suaVez(y)) - Number(suaVez(x)) || y.mexeu - x.mexeu);
-  const n = l.filter(suaVez).length;
+/* ---------- lista ---------- */
+function Lista({ e, ativo }: { e: Estado; ativo?: string }) {
+  const [velhos, setVelhos] = useState(false);
+  const ord = [...e.pedidos].sort((x, y) => y.mexeu - x.mexeu);
+  const vez = ord.filter(suaVez), anda = ord.filter((p) => ['falta', 'proposta', 'reservado'].includes(p.status)), fim = ord.filter((p) => ['recusado', 'encerrado', 'desistiu'].includes(p.status));
+  const Item = (p: Pedido) => (
+    <li key={p.id}><button type="button" aria-current={ativo === p.id ? 'true' : undefined} data-vez={suaVez(p) ? '' : undefined} onClick={() => ir(`/p/${p.id}`)}>
+      <Blocos n={p.tipo as NomeBloco} s={34} />
+      <span><b>{p.nome}</b><small>{periodo(p)}, {p.cidade}</small></span>
+      <span className="j-dir"><b>{p.total ? rs(p.total) : p.faixa ? rs(valorSugerido(e, p)) : ''}</b><small>{p.motivo === 'filtro' ? 'O site recusou' : SITUACAO[p.status]}</small></span>
+    </button></li>
+  );
   return (
-    <Tela tag={e.conta === 'marcos' ? 'Marcos · administrador' : 'Olá, Johnny'} titulo={n === 0 ? 'Nada para responder.' : n === 1 ? '1 pedido espera você.' : `${n} pedidos esperam você.`}>
-      <ul className="d-lista">
-        {l.map((p) => {
-          const s = selo(e, p);
-          return (
-            <li key={p.id}><button type="button" data-vez={suaVez(p) ? '' : undefined} onClick={() => ir(`/p/${p.id}`)}>
-              <span><b>{p.nome}{p.exemplo ? ' (exemplo)' : ''}</b><small>{nomes(TIPOS, [p.tipo])}, {p.cidade}, {periodo(p)}</small></span>
-              <span className="d-dir"><em className={`d-selo d-${s.c}`}>{s.t}</em><small>{p.status === 'recusado' && p.motivo === 'filtro' ? 'Recusado pelo site' : SITUACAO[p.status]}</small></span>
-            </button></li>
-          );
-        })}
-      </ul>
+    <section className="j-lista">
+      <h1 className="d-h1">{vez.length === 0 ? 'Nada esperando você.' : vez.length === 1 ? '1 pedido espera o seu sim.' : `${vez.length} pedidos esperam o seu sim.`}</h1>
+      {vez.length > 0 ? <ul>{vez.map(Item)}</ul> : <p className="d-sub">Quando um cliente aceitar um valor, o seu celular toca.</p>}
+      {anda.length > 0 && <><h2 className="d-h2">Em andamento <small>sem nada para você fazer</small></h2><ul>{anda.map(Item)}</ul></>}
+      {fim.length > 0 && <><Mais on={velhos} set={setVelhos}>Encerrados ({fim.length})</Mais><Abre on={velhos}><ul>{fim.map(Item)}</ul></Abre></>}
       <p className="d-nota">Nomes, eventos e valores são inventados.</p>
-    </Tela>
+    </section>
   );
 }
-const Menu = () => (
-  <nav className="d-menu" aria-label="Mais">
-    {[['/precos', 'Meus preços', 'O que o site aprendeu'], ['/aulas', 'Aulas', 'Conversas marcadas'], ['/avisos', 'Aviso no celular', 'Receba um de verdade'], ['/regras', 'Minhas regras', 'O que aceitar e recusar'], ['/link', 'Link para mandar', 'Para quem chama no WhatsApp']].map(([h, t, s]) => (
-      <button key={h} type="button" onClick={() => ir(h)}><b>{t}</b><small>{s}</small></button>
-    ))}
-  </nav>
-);
 
-function UmPedido({ e, p, v }: { e: Estado; p: Pedido; v?: string }) {
-  const s = sugerir(e, p);
-  const g = selo(e, p);
-  useEffect(() => { if (!v && !p.lido) mudarPedido(p.id, { lido: true, mexeu: p.mexeu }); }, [v, p.id, p.lido, p.mexeu]);
-  const ok = (x: Partial<Pedido>) => { mudarPedido(p.id, x); ir(`/p/${p.id}/ok`); };
-
-  if (v === 'faixa') return <MandarFaixa p={p} s={s.faixa} ok={ok} />;
-  if (v === 'porque') return <Porque e={e} p={p} />;
-  if (v === 'falta') return <PedirFalta p={p} ok={ok} />;
-  if (v === 'recusar') return <Recusar p={p} ok={ok} />;
-  if (v === 'proposta') return <Proposta e={e} p={p} ok={ok} />;
-  if (v === 'fechar') return <Fechar e={e} p={p} />;
-  if (v === 'ok') return (
-    <Tela tag="Enviado" titulo="Pode voltar ao que estava fazendo." texto={p.status === 'faixa' ? 'Se o cliente aceitar a faixa, você recebe outro aviso. Se ele não responder em 7 dias, o pedido se encerra sozinho.' : p.status === 'falta' ? 'Quando o cliente responder, o pedido volta para a sua lista.' : p.status === 'proposta' ? 'A data só fica reservada com o contrato aceito e o sinal pago.' : 'O cliente recebeu a sua resposta.'}>
-      <Feito />
-      <div className="d-troca"><span>Veja o que o cliente recebeu.</span><Bt href={`/pedido?id=${p.id}`}>Ver o lado do cliente</Bt></div>
-      <div className="d-pe"><Bt fraco onClick={() => ir('/')}>Ver outros pedidos</Bt></div>
-    </Tela>
-  );
+/* ---------- um pedido, uma página ---------- */
+type Gaveta = '' | 'porque' | 'perguntar' | 'recusar';
+function UmPedido({ e, p }: { e: Estado; p: Pedido }) {
+  const s = sugerir(e, p), g = selo(e, p), sug = valorSugerido(e, p);
+  const [v, setV] = useState(sug);
+  const [gaveta, setGaveta] = useState<Gaveta>('');
+  const [tudo, setTudo] = useState(false);
+  const [ler, setLer] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [volta, setVolta] = useState<Pedido | null>(null);
+  const gav = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (!p.lido) mudarPedido(p.id, { lido: true, mexeu: p.mexeu }); }, [p.id, p.lido, p.mexeu]);
+  useEffect(() => { if (!volta) return; const i = window.setTimeout(() => setVolta(null), 9000); return () => window.clearTimeout(i); }, [volta]);
+  const pr = montar(e, p, v);
+  const texto = msg ?? textoProposta(p, v, e.validade);
+  const mudou = v !== sug;
+  const acima = !!p.faixa && v > p.faixa[1];
+  const resolver = (x: Partial<Pedido>) => { setVolta(p); mudarPedido(p.id, { enviado: Date.now(), ...x }); setGaveta(''); rolarAte(document.querySelector('.j-pedido'), 130); };
+  const aprovar = () => { if (mudou) aprender(p, v, 'correcao'); resolver({ status: 'proposta', ...pr, msg: texto, validade: e.validade }); };
+  const abrir = (k: Gaveta) => { setGaveta(gaveta === k ? '' : k); if (gaveta !== k) window.setTimeout(() => rolarAte(gav.current, 150), 280); };
+  const lim: [number, number] = [Math.floor((s.faixa[0] * 0.6) / 500) * 500, Math.ceil((Math.max(s.faixa[1], p.faixa?.[1] ?? 0) * 1.5) / 500) * 500];
+  const novo = p.status === 'novo';
 
   return (
-    <Tela titulo={p.nome} pe={
-      p.status === 'novo' ? <><Bt onClick={() => ir(`/p/${p.id}/faixa`)}>Mandar faixa</Bt><Bt fraco onClick={() => ir(`/p/${p.id}/falta`)}>Pedir o que falta</Bt><Bt fraco onClick={() => ir(`/p/${p.id}/recusar`)}>Recusar com educação</Bt></>
-        : p.status === 'estudo' ? <Bt onClick={() => ir(`/p/${p.id}/proposta`)}>Fazer a proposta</Bt>
-          : p.status === 'reservado' ? <Bt onClick={() => ir(`/p/${p.id}/fechar`)}>Trabalho feito: anotar o valor final</Bt>
-            : p.status === 'recusado' && p.motivo === 'filtro' ? <Bt fraco onClick={() => mudarPedido(p.id, { status: 'novo', motivo: undefined })}>Quero atender mesmo assim</Bt>
-              : <Bt fraco href={`/pedido?id=${p.id}`}>Ver o lado do cliente</Bt>
-    }>
-      <p className="d-selos"><em className={`d-selo d-${g.c}`}>{g.t}</em><small>{p.respondeu && p.status === 'novo' ? 'O cliente respondeu' : quando(p.criado)}</small></p>
-      {p.status !== 'novo' && <Caixa verde t={p.motivo === 'filtro' ? 'O site recusou por você' : SITUACAO[p.status]}>{
-        p.status === 'estudo' ? (p.estudo ? `O cliente pagou ${rs(p.estudo)} pelo estudo. Leia o material e mande a proposta.` : 'O cliente aceitou a faixa. Mande a proposta.')
-          : p.status === 'reservado' ? `Contrato aceito e sinal de ${rs(p.sinal ?? 0)} pago. As datas são deste projeto.`
-            : p.status === 'encerrado' ? `Valor final: ${rs(p.final ?? 0)}. O site já aprendeu com ele.`
-              : p.motivo === 'filtro' ? 'Este tipo de evento está fora das áreas que você aceita. O cliente recebeu uma resposta educada.'
-                : p.msg ?? 'Nada a fazer agora.'}</Caixa>}
-      <Linhas l={[
-        ['Tipo', [nomes(TIPOS, [p.tipo]), p.fases.length ? nomes(FASES[p.tipo], p.fases).toLowerCase() : ''].filter(Boolean).join(', ')], ['Datas', `${periodo(p)}, ${p.dias} ${p.dias === 1 ? 'dia' : 'dias'}`], ['Cidade', p.cidade], ['Idiomas', nomes(IDIOMAS, p.idiomas)], ['Formato', nomes(FORMATO, p.formato)],
-        ['Horas', nomes(HORAS, [p.horas]) + (p.horas === 'ns' ? '' : ' por dia')], ['Material', nomes(MATERIAL, p.material)], ['Orçamento', nomes(VERBA, [p.verba])], ['Decide', nomes(DECIDE, [p.decide])], ['Indicação', p.indicacao || '–'], ['Contato', [p.contato, p.empresa].filter(Boolean).join(', ')],
-      ]} />
-      {p.status === 'novo' && p.tipo !== 'outro' && (
-        <div className="d-faixa"><small>Faixa sugerida</small><strong>{faixaTxt(s.faixa)}</strong><small>O cliente não vê. Ajuste antes de mandar.</small><button type="button" onClick={() => ir(`/p/${p.id}/porque`)}>Por que este valor?</button></div>
+    <article className="j-pedido">
+      <header>
+        <div className="j-tit"><Blocos n={p.tipo as NomeBloco} s={46} /><div><h1>{p.nome}</h1><p>{[p.contato, p.empresa].filter(Boolean).join(', ')} · {p.respondeu && novo ? 'respondeu ' : ''}{quando(p.mexeu)}</p></div></div>
+        <PonteMini feitas={pedras(p)} />
+      </header>
+
+      <div className="j-corpo" key={p.status}>
+        {novo ? (
+          <section className="j-prop">
+            <p className="j-aceitou">{p.faixa ? <><Icone n="ok" s={18} />O cliente já aceitou pagar {faixaTxt(p.faixa)}</> : p.tipo === 'outro' ? <><Icone n="info" s={18} />Fora das suas áreas. O valor é um palpite.</> : <><Icone n="info" s={18} />O cliente ainda não viu o valor. Confira antes de aprovar.</>}</p>
+            <label className="j-valor"><small>Proposta pronta</small><span><em>R$</em><input aria-label="Valor da proposta em reais" inputMode="numeric" type="text" value={rs(v).slice(3)} style={{ width: `${Math.max(4, rs(v).length - 3) * 0.56 + 0.2}em` }} onChange={(x) => { setV(numero(x.target.value)); setMsg(null); }} /><Icone n="edita" s={20} /></span></label>
+            <Regua v={v} set={(n) => { setV(n); setMsg(null); }} faixa={p.faixa ?? s.faixa} min={lim[0]} max={lim[1]} />
+            <div className="j-regua-l"><span>Arraste se quiser mudar</span><button type="button" className="b-texto" aria-expanded={gaveta === 'porque'} onClick={() => abrir('porque')}><span>Por que este valor?</span></button></div>
+            <Abre on={mudou}><p className="j-aprende"><Icone n="grafico" s={18} /><span>{acima ? 'Acima do que o cliente aceitou: ele vai ver o novo valor antes de pagar. ' : ''}O site sugeriu {rs(sug)} e vai aprender com a sua mudança.</span></p></Abre>
+            <dl className="j-fatos">
+              <div><dt><Icone n="data" s={18} />Datas</dt><dd>{periodo(p)}<small>{p.dias} {p.dias === 1 ? 'dia' : 'dias'} de trabalho</small></dd></div>
+              <div><dt><Icone n="lugar" s={18} />Cidade</dt><dd>{p.cidade}</dd></div>
+              <div><dt><Icone n="fala" s={18} />Idiomas</dt><dd>{nomes(IDIOMAS, p.idiomas)}</dd></div>
+              <div><dt><Icone n="hora" s={18} />Por dia</dt><dd>{nomes(HORAS, [p.horas])}</dd></div>
+              <div><dt><Icone n="carteira" s={18} />Sinal</dt><dd>{rs(pr.sinal)}{pr.estudo > 0 && <small>{rs(pr.estudo)} são do estudo</small>}</dd></div>
+              <div><dt><Icone n="arquivo" s={18} />Para estudar</dt><dd>{temEstudo(p) ? nomes(MATERIAL, p.material.filter((m) => m !== 'cronograma')) : 'Nada'}</dd></div>
+            </dl>
+            {p.resposta && <Recado t={`${p.contato} respondeu`}>{p.resposta}</Recado>}
+            <Mais on={ler} set={setLer}>Ler a mensagem que vai junto</Mais>
+            <Abre on={ler}><Campo longo nome="Mensagem" dica={p.lang === 'PT' ? 'Já vem escrita. Mude se quiser.' : `O cliente escreveu em ${p.lang === 'EN' ? 'inglês' : 'japonês'}, então ela vai em ${p.lang === 'EN' ? 'inglês' : 'japonês'}.`} v={texto} set={setMsg} /></Abre>
+          </section>
+        ) : <Situacao e={e} p={p} volta={volta ? () => { mudarPedido(p.id, { ...volta, lido: true }); setVolta(null); } : undefined} />}
+      </div>
+
+      {novo && (
+        <div className="j-decide">
+          <Botao ic="ok" onClick={aprovar}>Aprovar e enviar</Botao>
+          <Acao ic="duvida" on={gaveta === 'perguntar'} onClick={() => abrir('perguntar')}>Perguntar</Acao>
+          <Acao ic="fecha" on={gaveta === 'recusar'} onClick={() => abrir('recusar')}>Recusar</Acao>
+        </div>
       )}
-      {p.faixa && p.status !== 'novo' && <p className="d-nota">Faixa enviada: {faixaTxt(p.faixa)}.</p>}
-    </Tela>
+      <div ref={gav}>
+        <Abre on={novo && gaveta === 'porque'}><Porque e={e} p={p} /></Abre>
+        <Abre on={novo && gaveta === 'perguntar'}><Perguntar p={p} ok={resolver} /></Abre>
+        <Abre on={novo && gaveta === 'recusar'}><Recusar p={p} ok={resolver} /></Abre>
+      </div>
+
+      <Mais on={tudo} set={setTudo}>Ver o pedido completo</Mais>
+      <Abre on={tudo}><Linhas l={[
+        ['Tipo', [nomes(TIPOS, [p.tipo]), p.fases.length ? nomes(FASES[p.tipo], p.fases).toLowerCase() : ''].filter(Boolean).join(', ')], ['Datas', `${periodo(p)}, ${p.dias} ${p.dias === 1 ? 'dia' : 'dias'}`], ['Cidade', p.cidade], ['Idiomas', nomes(IDIOMAS, p.idiomas)], ['Formato', nomes(FORMATO, p.formato)],
+        ['Horas', nomes(HORAS, [p.horas])], ['Quem fala', nomes(QUEM, p.quem)], ['Material', nomes(MATERIAL, p.material)], ['Orçamento', nomes(VERBA, [p.verba])], ['Decide', nomes(DECIDE, [p.decide])], ['Indicação', p.indicacao || '–'], ['Contato', [p.contato, p.email, p.whats].filter(Boolean).join(', ')], ['Situação', g.t],
+      ]} /></Abre>
+    </article>
+  );
+}
+
+// Depois da resposta, a mesma página conta o que aconteceu e o que vem.
+function Situacao({ e, p, volta }: { e: Estado; p: Pedido; volta?: () => void }) {
+  const [v, setV] = useState(p.total ?? valorSugerido(e, p));
+  const [anota, setAnota] = useState(false);
+  const cliente = `/pedido?id=${p.id}`;
+  const desfaz = volta && <button type="button" className="j-desfaz" onClick={volta}><Icone n="desfaz" s={18} /><span>Desfazer</span><i /></button>;
+  if (p.status === 'proposta') return (
+    <section className="j-foi">
+      <div className="p-aprovou"><h2>Aprovado.</h2><Selo on s={76} /></div>
+      <p>{p.contato.split(' ')[0]} recebeu a proposta de {rs(p.total ?? 0)}, com o contrato e o sinal. Você só volta aqui quando a data estiver reservada.</p>
+      {desfaz}
+      <Outro texto="Veja o que o cliente recebeu." href={cliente} botao="Ver o lado do cliente" />
+    </section>
+  );
+  if (p.status === 'falta') return (
+    <section className="j-foi"><h2>Pergunta enviada.</h2><Recado de t="Você perguntou">{p.msg}</Recado><p>Quando o cliente responder, o pedido volta pronto para o seu sim.</p>{desfaz}<Outro texto="Veja a pergunta do lado do cliente." href={cliente} botao="Ver o lado do cliente" /></section>
+  );
+  if (p.status === 'recusado') return (
+    <section className="j-foi"><h2>{p.motivo === 'filtro' ? 'O site recusou por você.' : 'Recusado com educação.'}</h2>{p.msg ? <Recado de t="O cliente leu">{p.msg}</Recado> : <p>Este tipo de evento está fora das áreas que você aceita.</p>}{desfaz}{p.motivo === 'filtro' && <div className="p-pe"><Botao tipo="linha" ic={null} onClick={() => mudarPedido(p.id, { status: 'novo', motivo: undefined })}>Quero atender mesmo assim</Botao></div>}</section>
+  );
+  if (p.status === 'desistiu') return <section className="j-foi"><h2>O cliente não seguiu.</h2><p>Ele viu o valor{p.faixa ? ` (${faixaTxt(p.faixa)})` : ''} e parou ali, sem te chamar.{p.verba !== 'ns' ? ` Disse que caberia: ${nomes(VERBA, [p.verba]).toLowerCase()}.` : ''}</p></section>;
+  if (p.status === 'encerrado') return <section className="j-foi"><h2>Trabalho concluído.</h2><p>Valor final de {rs(p.final ?? 0)}. Um pedido igual a este hoje sairia de {faixaTxt(sugerir(e, p).faixa)}.</p><div className="p-pe"><Botao tipo="linha" ic="grafico" onClick={() => ir('/precos')}>Ver meus preços</Botao></div></section>;
+  return (
+    <section className="j-foi">
+      <Ponte feitas={5} rotulo="Ponte completa: data reservada" />
+      <h2>Data reservada.</h2>
+      <p>Contrato aceito e sinal de {rs(p.sinal ?? 0)} pago. Agora sim é hora de falar com {p.contato.split(' ')[0]} para começar.</p>
+      <Linhas l={[['Datas', periodo(p)], ['Valor', rs(p.total ?? 0)], ['WhatsApp', p.whats || '–'], ['E-mail', p.email || '–']]} />
+      <Mais on={anota} set={setAnota}>O trabalho acabou? Anote o valor final</Mais>
+      <Abre on={anota}><div className="j-final"><Contador nome="Valor final" v={v} set={setV} min={100} max={200000} passo={100} formato={rs} /><Botao ic="ok" onClick={() => { aprender(p, v, 'final'); mudarPedido(p.id, { status: 'encerrado', final: v }); }}>Guardar e ensinar o site</Botao></div></Abre>
+    </section>
   );
 }
 
 function Porque({ e, p }: { e: Estado; p: Pedido }) {
-  const s = sugerir(e, p);
+  const s = sugerir(e, p), m = Math.max(...s.comparados.map((c) => c.t.valor), s.faixa[1]);
   return (
-    <Tela tag={p.nome} titulo="A faixa sugerida e o porquê." pe={<><Bt onClick={() => ir(`/p/${p.id}/faixa`)}>Confirmar faixa</Bt><Bt fraco onClick={() => ir(`/p/${p.id}/faixa`)}>Corrigir valor</Bt></>}>
-      <div className="d-valor"><small>Sugestão do site</small><strong>{faixaTxt(s.faixa)}</strong><small>O cliente não vê</small></div>
-      <h2 className="d-h2">Comparado com</h2>
-      <ul className="d-comp">{s.comparados.map(({ t, rotulo }) => <li key={t.id}><span><b>{t.nome}</b><small>{t.dias} {t.dias === 1 ? 'dia' : 'dias'}, {t.idiomas} idiomas, {rs(t.valor)}</small></span><em className={`d-selo d-${rotulo === 'Parecido' || rotulo === 'Sua correção' ? 'ok' : 'cz'}`}>{rotulo}</em></li>)}</ul>
-      <Linhas l={[['O que pesou', s.pesou], ['Base por dia', rs(s.base)], ...(s.viagem ? [['Viagem', rs(s.viagem)] as [string, string]] : []), ['Confiança', s.confianca]]} />
-    </Tela>
+    <section className="j-gav">
+      <h2>Por que {faixaTxt(s.faixa)}</h2>
+      <p>O site comparou com os seus trabalhos mais parecidos. Este pedido entra na régua em verde.</p>
+      <ul className="j-barras">
+        {s.comparados.map(({ t, rotulo }, i) => <li key={t.id} style={{ '--w': t.valor / m, '--i': i } as React.CSSProperties}><span><b>{t.nome}</b><small>{t.dias} {t.dias === 1 ? 'dia' : 'dias'}, {t.idiomas} idiomas · {rotulo.toLowerCase()}</small></span><i /><em>{rs(t.valor)}</em></li>)}
+        <li className="j-este" style={{ '--w': (s.faixa[0] + s.faixa[1]) / 2 / m, '--i': s.comparados.length } as React.CSSProperties}><span><b>{p.nome}</b><small>{s.pesou}</small></span><i /><em>{rs((s.faixa[0] + s.faixa[1]) / 2)}</em></li>
+      </ul>
+      <p className="d-nota">Base de {rs(s.base)} por dia{s.viagem ? `, mais ${rs(s.viagem)} de viagem` : ''}. Confiança {s.confianca}.</p>
+    </section>
   );
 }
-
-function MandarFaixa({ p, s, ok }: { p: Pedido; s: [number, number]; ok: (x: Partial<Pedido>) => void }) {
-  const [de, setDe] = useState(String(s[0]));
-  const [ate, setAte] = useState(String(s[1]));
-  const [val, setVal] = useState(['7']);
-  const [msg, setMsg] = useState<string | null>(null);
-  const f: [number, number] = [numero(de), numero(ate)];
-  const mudou = f[0] !== s[0] || f[1] !== s[1];
-  const ruim = f[0] <= 0 || f[1] < f[0];
-  const texto = msg ?? textoFaixa(p, f, Number(val[0]));
-  return (
-    <Tela tag="Mandar faixa" titulo="Está certo assim?" pe={<>{ruim && <p className="d-erro" role="alert">O segundo valor precisa ser maior que o primeiro.</p>}<Bt off={ruim} onClick={() => { if (mudou) aprender(p, (f[0] + f[1]) / 2, 'correcao'); ok({ status: 'faixa', faixa: f, validade: Number(val[0]), msg: texto }); }}>Enviar</Bt></>}>
-      <div className="d-dois">
-        <Campo nome="De"><input inputMode="numeric" value={rs(f[0])} onChange={(x) => { setDe(x.target.value); setMsg(null); }} /></Campo>
-        <Campo nome="Até"><input inputMode="numeric" value={rs(f[1])} onChange={(x) => { setAte(x.target.value); setMsg(null); }} /></Campo>
-      </div>
-      {mudou && !ruim && <Caixa verde t="O site vai aprender">Você corrigiu a sugestão de {faixaTxt(s)}. A próxima já leva isso em conta.</Caixa>}
-      <Grupo nome="Vale por"><Chips v={val} set={(v) => { setVal(v); setMsg(null); }} ops={['3', '7', '15'].map((k) => ({ k, l: [`${k} dias`, `${k} dias`, `${k} dias`] }))} /></Grupo>
-      <Campo nome="Texto que o cliente recebe" dica={IDIOMA_MSG[p.lang] || 'Já vem escrito. Mude se quiser.'}><textarea rows={7} value={texto} onChange={(x) => setMsg(x.target.value)} /></Campo>
-    </Tela>
-  );
-}
-
-function PedirFalta({ p, ok }: { p: Pedido; ok: (x: Partial<Pedido>) => void }) {
+function Perguntar({ p, ok }: { p: Pedido; ok: (x: Partial<Pedido>) => void }) {
   const [ks, setKs] = useState<string[]>(p.horas === 'ns' ? ['horas'] : ['roteiro']);
   const [msg, setMsg] = useState<string | null>(null);
   const texto = msg ?? textoFalta(p, ks);
   return (
-    <Tela tag="Pedir o que falta" titulo="O que você precisa saber?" texto="Toque no que falta. O site pergunta por você." pe={<Bt off={!ks.length} onClick={() => ok({ status: 'falta', perguntas: ks, msg: texto })}>Enviar pergunta</Bt>}>
-      <Grupo nome="Falta"><Chips varios ops={PERGUNTAS} v={ks} set={(v) => { setKs(v); setMsg(null); }} /></Grupo>
-      <Campo nome="Texto que o cliente recebe" dica={IDIOMA_MSG[p.lang]}><textarea rows={5} value={texto} onChange={(x) => setMsg(x.target.value)} /></Campo>
-    </Tela>
+    <section className="j-gav">
+      <h2>O que você precisa saber?</h2>
+      <Marcas varios ops={PERGUNTAS} v={ks} set={(v) => { setKs(v.length ? v : ks); setMsg(null); }} />
+      <Campo longo nome="O cliente recebe" v={texto} set={setMsg} />
+      <div className="p-pe"><Botao tipo="linha" ic="envia" onClick={() => ok({ status: 'falta', perguntas: ks, msg: texto })}>Enviar a pergunta</Botao></div>
+    </section>
   );
 }
-
 function Recusar({ p, ok }: { p: Pedido; ok: (x: Partial<Pedido>) => void }) {
   const [k, setK] = useState('agenda');
   const [msg, setMsg] = useState<string | null>(null);
   const texto = msg ?? textoRecusa(p, k);
   return (
-    <Tela tag="Recusar" titulo="Sem culpa e sem conversa longa." pe={<Bt onClick={() => ok({ status: 'recusado', motivo: k, msg: texto })}>Enviar</Bt>}>
-      <Cartoes ops={MOTIVOS.map((m) => ({ ...m, l: [m.l[0], m.l[0], m.l[0]], s: m.s && [m.s[0], m.s[0], m.s[0]] }))} v={k} set={(v) => { setK(v); setMsg(null); }} />
-      <Campo nome="Texto que o cliente recebe" dica={IDIOMA_MSG[p.lang]}><textarea rows={6} value={texto} onChange={(x) => setMsg(x.target.value)} /></Campo>
-    </Tela>
+    <section className="j-gav">
+      <h2>Recusar sem conversa longa</h2>
+      <Trilho ops={MOTIVOS.map((m) => ({ k: m.k, l: [m.l[0], m.l[0], m.l[0]] }))} v={k} set={(v) => { setK(v); setMsg(null); }} />
+      <Campo longo nome="O cliente recebe" v={texto} set={setMsg} />
+      <div className="p-pe"><Botao tipo="linha" ic="envia" onClick={() => ok({ status: 'recusado', motivo: k, msg: texto })}>Enviar a recusa</Botao></div>
+    </section>
   );
 }
 
-function Proposta({ e, p, ok }: { e: Estado; p: Pedido; ok: (x: Partial<Pedido>) => void }) {
-  const f = p.faixa ?? sugerir(e, p).faixa;
-  const [tot, setTot] = useState(String(Math.round((f[0] + f[1]) / 200) * 100));
-  const [pc, setPc] = useState(['30']);
-  const total = numero(tot), estudo = p.estudo ?? 0, sinal = Math.round((total * Number(pc[0])) / 100);
-  return (
-    <Tela tag={p.nome} titulo="Mande a proposta." texto="O contrato já vai junto, com as regras de desistência." pe={<Bt off={total <= estudo} onClick={() => ok({ status: 'proposta', total: total - estudo, sinal })}>Enviar proposta</Bt>}>
-      <Campo nome="Valor do projeto" dica={`Você mandou a faixa de ${faixaTxt(f)}.`}><input inputMode="numeric" value={rs(total)} onChange={(x) => setTot(x.target.value)} /></Campo>
-      <Grupo nome="Sinal para reservar a data"><Chips v={pc} set={setPc} ops={['20', '30', '50'].map((k) => ({ k, l: [`${k}%`, `${k}%`, `${k}%`] }))} /></Grupo>
-      <Linhas l={[...(estudo ? [['Estudo já pago', '– ' + rs(estudo)] as [string, string]] : []), ['O cliente paga', rs(Math.max(0, total - estudo))], ['Sinal', rs(sinal)]]} />
-    </Tela>
-  );
-}
-
-function Fechar({ e, p }: { e: Estado; p: Pedido }) {
-  const sug = ((p.faixa?.[0] ?? 0) + (p.faixa?.[1] ?? 0)) / 2;
-  const [v, setV] = useState(String((p.total ?? sug) + (p.estudo ?? 0)));
-  const val = numero(v);
-  const antes = sugerir(e, p).faixa;
-  const [fim, setFim] = useState(false);
-  if (fim || p.status === 'encerrado') return (
-    <Tela tag="Guardado" titulo="O site aprendeu." texto="Este trabalho agora entra na conta das próximas sugestões." pe={<><Bt onClick={() => ir('/precos')}>Ver meus preços</Bt><Bt fraco onClick={() => ir('/')}>Ver outros pedidos</Bt></>}>
-      <Feito />
-      <Linhas l={[['Valor fechado', rs(p.final ?? val)], ['Um pedido igual hoje', faixaTxt(antes)]]} />
-    </Tela>
-  );
-  return (
-    <Tela tag="Trabalho encerrado" titulo="Quanto ficou no final?" texto="Leva um toque. A próxima faixa já sai com esta experiência." pe={<Bt off={!val} onClick={() => { aprender(p, val, 'final'); mudarPedido(p.id, { status: 'encerrado', final: val }); setFim(true); }}>Guardar e fechar</Bt>}>
-      {p.faixa && <Linhas l={[['Faixa enviada', faixaTxt(p.faixa)]]} />}
-      <Campo nome="Valor fechado"><input inputMode="numeric" value={rs(val)} onChange={(x) => setV(x.target.value)} /></Campo>
-    </Tela>
-  );
-}
-
+/* ---------- preços ---------- */
 function Precos({ e }: { e: Estado }) {
+  const [tipo, setTipo] = useState<Trabalho['tipo']>('musical');
   const [novo, setNovo] = useState(false);
-  const [t, setT] = useState({ nome: '', tipo: 'musical' as Trabalho['tipo'], dias: '5', idiomas: '2', valor: '' });
-  const grupos = TIPOS.filter((x) => x.k !== 'outro').map((x) => ({ x, l: e.trabalhos.filter((y) => y.tipo === x.k) }));
-  const base = (tipo: Tipo) => sugerir(e, { ...exemplo('musical'), tipo, dias: 5, cidade: 'São Paulo', horas: 'h6', idiomas: ['pt', 'en'], id: '', criado: 0, mexeu: 0, lang: 'PT', status: 'novo' }).base;
-  if (novo) return (
-    <Tela tag="Histórico" titulo="Conte um trabalho antigo." texto="Na versão final, você manda foto, PDF ou planilha e o site lê. Aqui, preencha à mão." pe={<>
-      <Bt off={!numero(t.valor) || !numero(t.dias)} onClick={() => { mudar((s) => ({ ...s, trabalhos: [...s.trabalhos, { id: 'n' + Date.now(), nome: t.nome || 'Trabalho sem nome', tipo: t.tipo, dias: numero(t.dias), idiomas: Math.max(1, numero(t.idiomas)), horas: 'h6', viagem: false, valor: numero(t.valor), origem: 'antigo' }] })); setNovo(false); }}>Ensinar ao site</Bt><Bt fraco onClick={() => setNovo(false)}>Agora não</Bt></>}>
-      <Campo nome="Nome (pode ser inventado)"><input value={t.nome} onChange={(x) => setT({ ...t, nome: x.target.value })} /></Campo>
-      <Grupo nome="Tipo"><Chips ops={TIPOS.slice(0, 3)} v={[t.tipo]} set={(v) => setT({ ...t, tipo: v[0] as Trabalho['tipo'] })} /></Grupo>
-      <div className="d-dois"><Campo nome="Dias"><input inputMode="numeric" value={t.dias} onChange={(x) => setT({ ...t, dias: x.target.value })} /></Campo><Campo nome="Idiomas"><input inputMode="numeric" value={t.idiomas} onChange={(x) => setT({ ...t, idiomas: x.target.value })} /></Campo></div>
-      <Campo nome="Quanto você cobrou"><input inputMode="numeric" value={t.valor ? rs(numero(t.valor)) : ''} placeholder="R$ 0" onChange={(x) => setT({ ...t, valor: x.target.value })} /></Campo>
-    </Tela>
-  );
+  const [t, setT] = useState({ nome: '', dias: 5, idiomas: 2, valor: 5000 });
+  const l = e.trabalhos.filter((y) => y.tipo === tipo);
+  const m = Math.max(...l.map((x) => x.valor), 1);
+  const base = sugerir(e, { ...exemplo('musical'), tipo: tipo as Tipo, dias: 5, cidade: 'São Paulo', horas: 'h6', idiomas: ['pt', 'en'] }).base;
   return (
-    <Tela tag="Minha referência" titulo="Seus preços, organizados." texto="Uso interno. O cliente nunca vê esta tela." pe={<Bt onClick={() => setNovo(true)}>Ensinar um trabalho antigo</Bt>}>
-      <Caixa t="Valores inventados">São só exemplos. Os de verdade entram depois da nossa conversa.</Caixa>
-      {grupos.map(({ x, l }) => (
-        <section key={x.k} className="d-grupo">
-          <h2><span>{x.l[0]}</span><small>{l.length} trabalhos</small></h2>
-          <Linhas l={[['Base por dia', rs(base(x.k))], ...l.map((y): [string, React.ReactNode] => [y.nome + (y.origem === 'correcao' ? ' (sua correção)' : y.origem === 'final' ? ' (valor final)' : ''), `${rs(y.valor)}, ${y.dias} ${y.dias === 1 ? 'dia' : 'dias'}`])]} />
-        </section>
-      ))}
-    </Tela>
+    <section className="j-pag">
+      <h1 className="d-h1">O que o site sabe do seu preço.</h1>
+      <p className="d-sub">Cada trabalho seu ensina o site a sugerir melhor. O cliente só vê a faixa final, nunca esta tela.</p>
+      <Trilho ops={TIPOS.slice(0, 3).map((o) => ({ k: o.k, l: [o.l[0].replace(' ou concerto', ''), '', ''] }))} v={tipo} set={(v) => setTipo(v as Trabalho['tipo'])} />
+      <div className="j-base"><small>Base de um dia, com 2 idiomas</small><strong><Numero v={rs(base)} /></strong></div>
+      <ul className="j-barras" key={tipo}>
+        {l.map((y, i) => <li key={y.id} className={y.origem !== 'antigo' ? 'j-este' : undefined} style={{ '--w': y.valor / m, '--i': i } as React.CSSProperties}><span><b>{y.nome}</b><small>{y.dias} {y.dias === 1 ? 'dia' : 'dias'}{y.origem === 'correcao' ? ' · sua correção' : y.origem === 'final' ? ' · valor final' : ''}</small></span><i /><em>{rs(y.valor)}</em></li>)}
+      </ul>
+      <Mais on={novo} set={setNovo}>Ensinar um trabalho antigo</Mais>
+      <Abre on={novo}><div className="j-gav">
+        <p>Na versão final, você manda foto, PDF ou planilha e o site lê sozinho.</p>
+        <Campo nome="Nome (pode ser inventado)" v={t.nome} set={(nome) => setT({ ...t, nome })} />
+        <div className="p-lado2"><Grupo nome="Dias"><Contador nome="Dias" v={t.dias} set={(dias) => setT({ ...t, dias })} /></Grupo><Grupo nome="Idiomas"><Contador nome="Idiomas" v={t.idiomas} max={4} set={(idiomas) => setT({ ...t, idiomas })} /></Grupo></div>
+        <Campo nome="Quanto você cobrou" modo="numeric" v={rs(t.valor)} set={(x) => setT({ ...t, valor: numero(x) })} />
+        <div className="p-pe"><Botao ic="ok" onClick={() => { if (!t.valor) return; mudar((s) => ({ ...s, trabalhos: [...s.trabalhos, { ...t, id: 'n' + Date.now(), nome: t.nome || 'Trabalho sem nome', tipo, horas: 'h6', viagem: false, origem: 'antigo' }] })); setNovo(false); }}>Ensinar ao site</Botao></div>
+      </div></Abre>
+      <p className="d-nota">Valores inventados. Os de verdade entram depois da nossa conversa.</p>
+    </section>
   );
 }
 
 const Aulas = ({ e }: { e: Estado }) => (
-  <Tela tag="Aulas" titulo={e.aulas.length ? 'Conversas marcadas.' : 'Nenhuma conversa marcada.'} texto={e.aulas.length ? 'Todas já pagas. Nada de aula de teste de graça.' : 'Quando um aluno marcar e pagar, a conversa aparece aqui.'} pe={<Bt fraco href="/aulas/marcar">Marcar uma como aluno</Bt>}>
-    {e.aulas.map((a) => <section key={a.id} className="d-grupo"><h2><span>{a.dia}, {a.hora}</span><small>{rs(a.valor)}, pago</small></h2><Linhas l={[['Aluno', a.nome], ['Para quê', a.para], ['Nível', a.nivel], ['Data de uso', a.quando || '–'], ['Indicação', a.indicacao || '–']]} /></section>)}
-  </Tela>
+  <section className="j-pag">
+    <h1 className="d-h1">{e.aulas.length ? 'Conversas já marcadas e pagas.' : 'Nenhuma conversa marcada.'}</h1>
+    <p className="d-sub">{e.aulas.length ? 'Nada de aula de teste de graça.' : 'Quando um aluno marcar e pagar, a conversa aparece aqui.'}</p>
+    <ul className="j-aulas">{e.aulas.map((a) => <li key={a.id}><Blocos n="aula" s={42} /><div><b>{a.dia}, {a.hora}</b><p>{a.nome}. {a.para}, nível: {a.nivel.toLowerCase()}.{a.quando ? ` Usa em: ${a.quando}.` : ''}</p></div><em>{rs(a.valor)}</em></li>)}</ul>
+    <Outro texto="Marque uma conversa como se fosse um aluno." href="/aulas/marcar" botao="Ser o aluno" />
+  </section>
 );
 
+/* ---------- ajustes ---------- */
+function Ajustes({ e, avisos }: { e: Estado; avisos: boolean }) {
+  const [ok, setOk] = useState(false);
+  const frase = `Oi! Para eu te responder mais rápido, conta aqui o que você precisa. O valor aparece na hora: ${typeof window === 'undefined' ? '' : window.location.origin}/pedir`;
+  const av = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (avisos) window.setTimeout(() => rolarAte(av.current, 90), 200); }, [avisos]);
+  return (
+    <section className="j-pag j-ajustes">
+      <h1 className="d-h1">Do seu jeito.</h1>
+      <div ref={av}><Avisos /></div>
+      <div className="j-bloco"><h2>Faixa na hora</h2>
+        <Chave on={e.faixaNaHora} set={(b) => mudar((s) => ({ ...s, faixaNaHora: b }))} texto={e.faixaNaHora ? 'O cliente vê uma estimativa e só quem aceita chega até você.' : 'O cliente não vê valor nenhum. Todo pedido chega para você conferir.'}>Mostrar a faixa de preço ao cliente</Chave>
+        <p className="d-nota">Ela sai sempre como estimativa, e nada é cobrado antes do seu sim. Se houver poucos trabalhos parecidos, o site não mostra número.</p>
+      </div>
+      <div className="j-bloco"><h2>O que você aceita</h2>{TIPOS.map((o) => <Chave key={o.k} on={e.aceita[o.k]} set={(b) => mudar((s) => ({ ...s, aceita: { ...s.aceita, [o.k]: b } }))} texto={o.s?.[0]}>{o.l[0]}</Chave>)}</div>
+      <div className="j-bloco"><h2>Seus valores</h2><div className="p-lado2">
+        <Grupo nome="Estudo do material"><Contador nome="Estudo" v={e.estudo} passo={50} min={0} max={10000} formato={rs} set={(v) => mudar((s) => ({ ...s, estudo: v }))} /></Grupo>
+        <Grupo nome="Primeira conversa de aula"><Contador nome="Conversa" v={e.conversa} passo={50} min={0} max={10000} formato={rs} set={(v) => mudar((s) => ({ ...s, conversa: v }))} /></Grupo></div>
+        <Grupo nome="Sinal para reservar a data"><Trilho ops={ptOps(['20', '30', '50'], (k) => `${k}%`)} v={String(e.sinal)} set={(k) => mudar((s) => ({ ...s, sinal: Number(k) }))} /></Grupo>
+        <Grupo nome="A proposta vale por"><Trilho ops={ptOps(['3', '7', '15'], (k) => `${k} dias`)} v={String(e.validade)} set={(k) => mudar((s) => ({ ...s, validade: Number(k) }))} /></Grupo>
+      </div>
+      <div className="j-bloco"><h2>Alguém chamou no WhatsApp?</h2><Recado>{frase}</Recado><div className="p-pe"><Botao tipo="linha" ic={ok ? 'ok' : 'copia'} onClick={async () => { try { await navigator.clipboard.writeText(frase); setOk(true); window.setTimeout(() => setOk(false), 2200); } catch { setOk(false); } }}>{ok ? 'Frase copiada' : 'Copiar a frase'}</Botao></div></div>
+      {e.conta === 'marcos' && <div className="j-bloco"><h2>Aparelhos com acesso</h2><Chave on={e.aparelho} set={(b) => mudar((s) => ({ ...s, aparelho: b }))} texto={e.aparelho ? 'Desligue se o celular for perdido.' : 'Sem acesso. Ele precisa entrar de novo.'}>iPhone do Johnny</Chave></div>}
+      <div className="p-dois"><button type="button" className="b-texto" onClick={() => { recomecar(); ir('/'); }}><span>Recomeçar o teste do zero</span></button><button type="button" className="b-texto" onClick={() => { mudar((s) => ({ ...s, conta: '' })); ir('/'); }}><span>Sair da conta</span></button></div>
+    </section>
+  );
+}
 function Avisos() {
   const [s, setS] = useState<SituacaoAviso | null>(null);
   const [m, setM] = useState('');
@@ -294,7 +352,9 @@ function Avisos() {
   useEffect(() => { situacao().then(setS).catch(() => setS('sem')); }, []);
   const simular = async () => {
     const tipos = ['musical', 'esporte', 'show'] as const;
-    const id = criar({ ...exemplo(tipos[Math.floor(Math.random() * 3)]), lang: 'PT' });
+    const x = exemplo(tipos[Math.floor(Math.random() * 3)]);
+    let id = '';
+    mudar((st) => { const faixa = sugerir(st, x).faixa; const n = Date.now(); id = 'p' + n.toString(36); return { ...st, pedidos: [{ ...x, id, criado: n, mexeu: n, lang: 'PT', status: 'novo', faixa }, ...st.pedidos] }; });
     setOcupado(true);
     setM('Pronto. Bloqueie o celular agora: o aviso chega em alguns segundos.');
     const ok = await mandar(id, 6);
@@ -302,42 +362,15 @@ function Avisos() {
     setM(ok ? 'Aviso enviado. Toque nele para abrir o pedido.' : 'O aviso não saiu desta vez, mas o pedido está na sua lista.');
   };
   return (
-    <Tela tag="Aviso no celular" titulo={s === 'ligado' ? 'Avisos ligados.' : 'Receba um aviso de verdade.'} pe={
-      s === 'ligado' ? <Bt off={ocupado} onClick={simular}>Simular um pedido novo</Bt>
-        : s === 'desligado' ? <Bt off={ocupado} onClick={async () => { setOcupado(true); try { setS(await ligar()); } catch { setM('Este navegador não deixou ligar os avisos.'); } setOcupado(false); }}>Ligar avisos</Bt>
-          : <Bt fraco onClick={() => ir('/bloqueado')}>Ver como o aviso aparece</Bt>}>
-      {s === 'instalar' && <><p className="d-sub">No iPhone, o site primeiro vira um ícone. É uma vez só:</p><ol className="d-ol"><li>No Safari, toque em <b>Compartilhar</b> (o quadrado com a seta).</li><li>Toque em <b>Adicionar à Tela de Início</b> e depois em <b>Adicionar</b>.</li><li>Abra pelo ícone verde <b>Pedidos</b> e volte a esta tela.</li></ol><p className="d-nota">Precisa do iPhone com o sistema 16.4 ou mais novo. O ícone começa com os pedidos de exemplo.</p></>}
-      {s === 'desligado' && <p className="d-sub">O celular vai perguntar se pode mostrar avisos. Toque em Permitir.</p>}
-      {s === 'ligado' && <p className="d-sub">Toque no botão e bloqueie a tela. Um pedido de mentira chega como aviso de verdade.</p>}
-      {s === 'bloqueado' && <p className="d-sub">Os avisos deste site estão bloqueados neste aparelho. Libere nos ajustes do celular e volte aqui.</p>}
-      {s === 'sem' && <p className="d-sub">Este navegador não recebe avisos. No iPhone use o Safari, e no computador use o Chrome.</p>}
-      {m && <Caixa verde>{m}</Caixa>}
-    </Tela>
-  );
-}
-
-function Regras({ e }: { e: Estado }) {
-  return (
-    <Tela tag="Minhas regras" titulo="O que você aceita?" texto="O que estiver desligado recebe uma recusa educada, sem você ver.">
-      <div className="d-regras">{TIPOS.map((o) => <label key={o.k}><span><b>{o.l[0]}</b><small>{o.s?.[0]}</small></span><input type="checkbox" role="switch" checked={e.aceita[o.k]} onChange={(x) => mudar((s) => ({ ...s, aceita: { ...s.aceita, [o.k]: x.target.checked } }))} /></label>)}</div>
-      <div className="d-dois">
-        <Campo nome="Valor do estudo"><input inputMode="numeric" value={rs(e.estudo)} onChange={(x) => mudar((s) => ({ ...s, estudo: numero(x.target.value) }))} /></Campo>
-        <Campo nome="Primeira conversa"><input inputMode="numeric" value={rs(e.conversa)} onChange={(x) => mudar((s) => ({ ...s, conversa: numero(x.target.value) }))} /></Campo>
-      </div>
-      <p className="d-nota">Valores inventados. Você define os de verdade.</p>
-      {e.conta === 'marcos' && <Caixa t="Aparelhos com acesso (só o administrador vê)">{e.aparelho ? 'iPhone do Johnny: ligado.' : 'iPhone do Johnny: acesso removido. Ele precisaria entrar de novo.'}<button type="button" className="d-exemplo" onClick={() => mudar((s) => ({ ...s, aparelho: !s.aparelho }))}>{e.aparelho ? 'Remover acesso (celular perdido)' : 'Devolver acesso'}</button></Caixa>}
-      <div className="d-pe"><Bt fraco onClick={() => { mudar((s) => ({ ...s, conta: '' })); ir('/'); }}>Sair da conta</Bt><Bt fraco onClick={() => { recomecar(); ir('/'); }}>Recomeçar o teste do zero</Bt></div>
-    </Tela>
-  );
-}
-
-function LinkPronto() {
-  const [ok, setOk] = useState(false);
-  const frase = `Oi! Para eu te responder mais rápido, conta aqui o que você precisa. Leva dois minutos: ${typeof window === 'undefined' ? '' : window.location.origin}/pedir`;
-  return (
-    <Tela tag="Link para mandar" titulo="Alguém chamou no WhatsApp?" texto="Mande esta frase. A pessoa preenche e o pedido chega organizado." pe={<Bt onClick={async () => { try { await navigator.clipboard.writeText(frase); setOk(true); } catch { setOk(false); } }}>{ok ? 'Copiado' : 'Copiar a frase'}</Bt>}>
-      <Caixa>{frase}</Caixa>
-      <p className="d-nota">Nesta versão, o pedido de outra pessoa fica só no aparelho dela. Na versão final, chega a você.</p>
-    </Tela>
+    <div className="j-bloco">
+      <h2>Aviso no celular</h2>
+      {s === 'ligado' && <><p>Ligado. Toque no botão e bloqueie a tela: um pedido de mentira chega como aviso de verdade.</p><div className="p-pe"><Botao ic="sino" ocupado={ocupado} onClick={simular}>Simular um pedido novo</Botao></div></>}
+      {s === 'desligado' && <><p>O celular só toca quando um pedido está pronto para o seu sim ou uma data foi reservada.</p><div className="p-pe"><Botao ic="sino" ocupado={ocupado} onClick={async () => { setOcupado(true); try { setS(await ligar()); } catch { setM('Este navegador não deixou ligar os avisos.'); } setOcupado(false); }}>Ligar avisos</Botao></div></>}
+      {s === 'instalar' && <><p>No iPhone, o site primeiro vira um ícone. É uma vez só:</p><ol><li>No Safari, toque em <b>Compartilhar</b>, o quadrado com a seta.</li><li>Toque em <b>Adicionar à Tela de Início</b>.</li><li>Abra pelo ícone verde <b>Pedidos</b> e volte aqui.</li></ol><p className="d-nota">Precisa do iPhone com o sistema 16.4 ou mais novo.</p></>}
+      {s === 'bloqueado' && <p>Os avisos deste site estão bloqueados neste aparelho. Libere nos ajustes do celular e volte aqui.</p>}
+      {s === 'sem' && <p>Este navegador não recebe avisos. No iPhone use o Safari, e no computador use o Chrome.</p>}
+      <Abre on={!!m}><Recado>{m}</Recado></Abre>
+      {s && s !== 'ligado' && <button type="button" className="b-texto" onClick={() => ir('/aviso/ultimo')}><span>Ver como o aviso aparece</span></button>}
+    </div>
   );
 }

@@ -9,7 +9,7 @@ export default function Cursor() {
 
   useEffect(() => {
     const fine = window.matchMedia('(pointer: fine)').matches;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced = document.documentElement.hasAttribute('data-calmo');
     const c = el.current;
     if (!c) return;
     if (!fine || reduced) { c.style.display = 'none'; return; }
