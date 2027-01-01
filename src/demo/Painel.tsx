@@ -163,7 +163,7 @@ function UmPedido({ e, p }: { e: Estado; p: Pedido }) {
         {novo ? (
           <section className="j-prop">
             <p className="j-aceitou">{p.faixa ? <><Icone n="ok" s={18} />O cliente aceitou: {faixaTxt(p.faixa)}</> : p.tipo === 'outro' ? <><Icone n="info" s={18} />Fora das suas áreas. O valor é um palpite.</> : <><Icone n="info" s={18} />O cliente ainda não viu o valor. Confira antes de aprovar.</>}</p>
-            <label className="j-valor"><small>Proposta pronta</small><span><em>R$</em><input aria-label="Valor da proposta em reais" inputMode="numeric" type="text" value={rs(v).slice(3)} style={{ width: `${Math.max(4, rs(v).length - 3) * 0.47 + 0.12}em` }} onChange={(x) => { setV(numero(x.target.value)); setMsg(null); }} /><Icone n="edita" s={20} /></span></label>
+            <label className="j-valor"><small>Proposta pronta</small><span><em>R$</em><b data-v={rs(v).slice(3)}><input aria-label="Valor da proposta em reais" inputMode="numeric" type="text" value={rs(v).slice(3)} onChange={(x) => { setV(numero(x.target.value)); setMsg(null); }} /></b><Icone n="edita" s={20} /></span></label>
             <Regua v={v} set={(n) => { setV(n); setMsg(null); }} faixa={p.faixa ?? s.faixa} min={lim[0]} max={lim[1]} />
             <div className="j-regua-l"><span>Arraste se quiser mudar</span><button type="button" className="b-texto" aria-expanded={gaveta === 'porque'} onClick={() => abrir('porque')}><span>Por que este valor?</span></button></div>
             <Abre on={mudou}><p className="j-aprende"><Icone n="grafico" s={18} /><span>{acima ? 'Acima do que o cliente aceitou: ele vai ver o novo valor antes de pagar. ' : ''}O site sugeriu {rs(sug)} e vai aprender com a sua mudança.</span></p></Abre>

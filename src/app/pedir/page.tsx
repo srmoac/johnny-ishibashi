@@ -106,7 +106,7 @@ export default function Pedir() {
               {FASES[f.tipo].length > 0 && <Grupo nome={t('O que vai acontecer?', 'What will happen?', '内容')}><Marcas varios ops={FASES[f.tipo]} v={f.fases} set={(v) => set({ fases: v })} /></Grupo>}
               <Campo nome={t('Quem está produzindo', 'Who is producing it', '主催・制作')} v={f.empresa} set={(v) => set({ empresa: v })} />
             </>)}
-            <p className="d-nota">{t('Procura aulas?', 'Looking for lessons?', 'レッスンをご希望ですか？')} <Link href="/aulas/marcar">{t('Marque a primeira conversa', 'Book the first conversation', '最初の面談を予約する')}</Link>. {t('Já é cliente? Continue falando direto com o Johnny.', 'Already a client? Keep talking directly to Johnny.', '既存のお客様は、これまで通りジョニーに直接ご連絡ください。')}</p>
+            <p className="d-nota">{t('Procura aulas?', 'Looking for lessons?', 'レッスンをご希望ですか？')} <Link href="/aulas/marcar">{t('Marque a primeira conversa', 'Book the first conversation', '最初の面談を予約する')}</Link>{t('. ', '. ', '。')}{t('Já é cliente? Continue falando direto com o Johnny.', 'Already a client? Keep talking directly to Johnny.', '既存のお客様は、これまで通りジョニーに直接ご連絡ください。')}</p>
           </>, t('Seguir para as datas', 'Go to the dates', '日程へ進む'))}
 
           {Bloco(1, <>

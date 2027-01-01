@@ -21,7 +21,7 @@ export default function PedidoCliente() {
         <div className="p-so"><h1 className="d-h1">{t('Pedido não encontrado.', 'Request not found.', '依頼が見つかりません')}</h1><p className="d-sub">{t('Os pedidos de teste ficam só no aparelho em que foram feitos.', 'Test requests stay only on the device where they were made.', 'テストの依頼は、作成した端末にのみ保存されます。')}</p><Botao href="/pedir">{t('Fazer um pedido', 'Make a request', '依頼する')}</Botao></div>
       ) : (
         <div className="p-dupla p-vivo">
-          <div className="p-lado"><Ficha t={t} feitas={pedras(p)} atual={p.status !== 'recusado' && p.status !== 'desistiu'} titulo={p.nome} linhas={[[t('Datas', 'Dates', '日程'), periodoL(p, l)], [t('Cidade', 'City', '都市'), p.cidade], [t('Idiomas', 'Languages', '言語'), nomes(IDIOMAS, p.idiomas, l)], [t('Valor', 'Price', '金額'), p.total ? dinheiro(p.total, l) : p.faixa ? faixaTxt(p.faixa, l) : '']]} /></div>
+          <div className="p-lado"><Ficha t={t} passo={p.status === 'falta' ? t('Falta a sua resposta', 'Waiting for your reply', 'ご返信をお待ちしています') : p.status === 'novo' && !p.faixa ? t('Esperando o Johnny', 'Waiting for Johnny', 'ジョニーの承認待ち') : undefined} feitas={pedras(p)} atual={p.status !== 'recusado' && p.status !== 'desistiu'} titulo={p.nome} linhas={[[t('Datas', 'Dates', '日程'), periodoL(p, l)], [t('Cidade', 'City', '都市'), p.cidade], [t('Idiomas', 'Languages', '言語'), nomes(IDIOMAS, p.idiomas, l)], [t('Valor', 'Price', '金額'), p.total ? dinheiro(p.total, l) : p.faixa ? faixaTxt(p.faixa, l) : '']]} /></div>
           <div className="p-estado" key={p.status} aria-live="polite"><Corpo p={p} t={t} l={l} aceite={aceite} setAceite={setAceite} /></div>
         </div>
       )}
