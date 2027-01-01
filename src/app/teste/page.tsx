@@ -7,7 +7,7 @@ import { recomecar, mudar } from '@/demo/store';
 
 const PASSOS = [
   ['Faça um pedido como cliente', 'Toque em “Preencher tudo com um exemplo” e vá até o fim. Leva um minuto.', '/pedir', 'Ser o cliente'],
-  ['Responda como Johnny', 'Veja o aviso na tela bloqueada, abra o pedido e mande a faixa de preço.', '/painel#/aviso/ex1', 'Ser o Johnny'],
+  ['Responda como Johnny', 'Veja o aviso na tela bloqueada, abra o pedido e mande a faixa de preço.', '/painel#/aviso/ultimo', 'Ser o Johnny'],
   ['Receba um aviso de verdade', 'Coloque o ícone no seu celular e simule um pedido com a tela bloqueada.', '/painel#/avisos', 'Ligar o aviso'],
   ['Passeie pelo site', 'Tudo o que já existia continua lá. São novas: Esportes e palcos, e Aulas.', '/', 'Abrir o site'],
 ];

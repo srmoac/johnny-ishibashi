@@ -36,7 +36,7 @@ export default function Painel() {
 
   if (!e || !h) return <div className="d-app"><Topo titulo="Pedidos" /><Carregando /></div>;
   const [, a, b, c] = h.split('/');
-  if (a === 'aviso' || a === 'bloqueado') return <Bloqueada id={a === 'aviso' ? b : novo ?? ''} />;
+  if (a === 'aviso' || a === 'bloqueado') return <Bloqueada id={a !== 'aviso' ? novo ?? '' : b === 'ultimo' ? e.pedidos.find((x) => x.status === 'novo')?.id ?? '' : b} />;
   if (!e.conta) return <Entrar />;
   const p = a === 'p' ? e.pedidos.find((x) => x.id === b) : undefined;
   const faixa = novo !== b || c ? e.pedidos.find((x) => x.id === novo) : undefined;
