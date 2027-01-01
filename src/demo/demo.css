@@ -159,3 +159,4 @@ html[lang=ja] .d-h1 { font-size: 26px; line-height: 1.4; }
 .mnav { padding-top: 130px; overflow-y: auto; } .n-m { flex: 1; } .n-m > div { border-bottom: 1px solid var(--line); } .n-m > div .ml { border: 0; width: 100%; background: none; text-align: left; } .mnav .n-m .ml { font-size: 27px; } .n-sub { padding: 0 0 18px; } .ji .n-sub a { font-size: 17px; padding: 12px 4px; } .mnav > .btn { margin-top: 24px; flex: none; }
 @media (max-width: 560px) { .logo b { font-size: 13px; } }
 @media print { .d-teste { display: none; } }
+.ji .n-m button.ml { font: 700 27px/1.2 var(--serif); padding: 14px 0; display: flex; justify-content: space-between; align-items: center; color: var(--ink); } .ji .n-m button.ml .n-seta { width: 20px; height: 20px; } .ji .n-m button.ml[aria-expanded=true] { color: var(--g); }
