@@ -83,7 +83,7 @@ function Corpo({ p, estudo, t, l }: { p: Pedido; estudo: number; t: (a: string, 
             <p>{t('1. Estudo feito é estudo pago: o valor do estudo não volta depois da entrega da proposta.', '1. Study done is study paid: the study fee is not refunded once the quote is delivered.', '1. 見積もり提出後、準備費は返金されません。')}</p>
             <p>{t('2. A data só fica reservada com este contrato aceito e o sinal pago.', '2. The date is only reserved once this contract is accepted and the deposit paid.', '2. 契約への同意と手付金の支払いをもって日程が確定します。')}</p>
             <p>{t('3. Desistência: quanto mais perto do evento, maior a parte cobrada. O Johnny define os prazos.', '3. Cancellation: the closer to the event, the larger the amount charged. Johnny sets the deadlines.', '3. キャンセル料は開催日が近いほど高くなります。期限はジョニーが定めます。')}</p>
-            <p>{t('4. Se o Johnny cancelar, o sinal é devolvido conforme a lei.', '4. If Johnny cancels, the deposit is returned as required by law.', '4. ジョニーの都合でキャンセルする場合、手付金は法律に従い返金されます。')}</p>
+            <p>{t('4. Se o Johnny cancelar, o sinal é devolvido em dobro, como manda a lei.', '4. If Johnny cancels, twice the deposit is returned, as the law requires.', '4. ジョニーの都合でキャンセルする場合、法律に従い手付金の倍額を返金します。')}</p>
             <small>{t('O contrato de verdade passa por um advogado antes de valer.', 'The real contract will be reviewed by a lawyer first.', '実際の契約書は弁護士の確認後に使用します。')}</small>
           </div>
           <label className="d-aceite"><input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} /><span>{t('Li e aceito (simulação, sem validade)', 'I have read and accept (simulation, not binding)', '読んで同意します（テスト用・法的効力なし）')}</span></label>
