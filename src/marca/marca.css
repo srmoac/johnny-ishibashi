@@ -158,7 +158,7 @@
 .d-troca { margin-top: 34px; padding: 18px 20px 20px; background: repeating-linear-gradient(135deg, transparent 0 7px, rgba(0,75,35,.05) 7px 8px); box-shadow: inset 0 0 0 1px var(--line); } .d-troca small { display: block; font: 600 13px var(--sans); color: var(--mut); } .d-troca p { margin: 4px 0 14px; font-size: 16px; }
 html[data-duo] .d-troca { display: none; } html[data-duo] { scrollbar-width: none; }
 .d-espera { min-height: 60vh; }
-.d-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; height: 64px; padding: 0 max(20px, calc((100% - 1160px) / 2)); background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 30; }
+.d-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; height: 64px; padding: 0 max(20px, calc((100% - 1120px) / 2)); background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 30; }
 .d-logo { display: flex; align-items: center; gap: 12px; } .d-logo b { font: 700 18px/1 var(--serif); white-space: nowrap; }
 .ji .d-sair { width: 44px; height: 44px; margin-right: -11px; display: grid; place-items: center; background: none; border: 0; color: var(--ink); } .d-sair .m-ic { transition: transform var(--t2) var(--sai); } .d-sair:active .m-ic { transform: scale(.85); }
 .d-pagar { padding-top: 24px; } .d-pix { display: flex; align-items: center; gap: 24px; margin: 16px 0 20px; } .d-pix strong { font: 700 32px/1.1 var(--serif); color: var(--g); } .d-pix p { margin: 8px 0 0; color: var(--mut); font-size: 15px; line-height: 1.5; max-width: 36ch; }
@@ -172,3 +172,13 @@ html[data-calmo] :is([data-r], .mask .w > span, .tl-it, .spec li, .gi, .lk) { op
 .d-top > button.d-sair { order: -1; margin: 0 -2px 0 -11px; } .d-top:has(> button.d-sair) { justify-content: flex-start; }
 /* barra de rolagem da casa */
 html { scrollbar-width: thin; scrollbar-color: #93A59A transparent; }
+
+/* botões do site inteiro no mesmo desenho: texto e um bloco de pedra com a seta */
+.ji .btn { padding: 0 0 0 20px; gap: 20px; min-height: 50px; font: 600 15px/1.2 var(--sans); letter-spacing: 0; text-transform: none; transition: transform var(--t1) var(--sai); }
+.ji .btn::before { inset: 0 0 0 auto; width: 50px; background: #0F6A3A; transition: width var(--t3) var(--sai); }
+.ji .btn:hover::before { width: 100%; }
+.ji .btn > svg { width: 50px; padding: 0 17px; box-sizing: border-box; flex: none; }
+.ji .ghost { min-height: 50px; padding: 0 22px; font: 600 15px/1.2 var(--sans); letter-spacing: 0; text-transform: none; }
+.ji .lnk { font: 600 16px/1.3 var(--sans); letter-spacing: 0; text-transform: none; border-bottom-width: 1px; padding-bottom: 5px; }
+.ji .btn:active, .ji .ghost:active { transform: scale(.97); }
+html[data-calmo] :is(.s-trab h3, .s-passos li)::after, html[data-calmo] .s-passos li::before { transform: none; }

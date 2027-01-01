@@ -44,7 +44,7 @@ export default function Marcar() {
   return (
     <div className="p-app">
       <Topo titulo="Johnny Ishibashi" sair={t('Fechar', 'Close', '閉じる')} href="/aulas" />
-      <div className="p-dupla" data-valor="">
+      <div className="p-dupla p-fixa" data-valor="">
         <div className="p-form" inert={feito}>
           <h1 className="d-h1">{t('Marque a primeira conversa.', 'Book the first conversation.', '最初の面談を予約する')}</h1>
           <p className="d-sub">{t('É por vídeo, só você e o Johnny. Dela saem o seu plano e o valor das aulas.', 'By video, just you and Johnny. Your plan and the price of the lessons come out of it.', 'ビデオによる個別面談です。その後、計画と料金をご提案します。')}</p>
